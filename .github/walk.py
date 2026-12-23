@@ -198,12 +198,13 @@ def widget():
         if "Tessera. " in words(): break
         sh("input swipe 900 1000 120 1000 200"); time.sleep(1.5)
     assert "Tessera. " in words(), words()[:600] + " || " + "; ".join(l.strip() for l in sh("dumpsys appwidget").splitlines() if "tessera" in l)[:900]; shot("widget-home")
-    tap("Tessera. "); need("Last 7 days", 15); home()
+    tap("Tessera. "); need("Checked", 15); need("Settings"); home()
 def is_dark(name):
     """A pixel near the bottom edge of the screen, read without any picture library."""
     raw = subprocess.run(["adb", "exec-out", "screencap"], capture_output=True, timeout=60).stdout; w, h = struct.unpack("<II", raw[:8]); at = len(raw) - w * h * 4 + ((h - 300) * w + 6) * 4
     assert max(raw[at:at + 3]) < 90, f"{name} is still light: {tuple(raw[at:at + 3])} " + " ".join(l.strip() for l in sh("dumpsys uimode").splitlines() if "ight" in l or "UiMode" in l)[:300]
-def dark(): sh("cmd uimode night yes"); time.sleep(2); fresh(); tap("Apps", exact=True); time.sleep(1); shot("dark-apps"); is_dark("The app"); tap("Today", exact=True); shot("dark-today"); tap("Data", exact=True); need("By app", 20); shot("dark-data"); sh("cmd uimode night no")
+def night(on): sh(f"su 0 cmd uimode night {on}" if API == 29 else f"cmd uimode night {on}"); time.sleep(2)  # Android 10 only lets root switch it.
+def dark(): night("yes"); fresh(); tap("Apps", exact=True); time.sleep(1); shot("dark-apps"); is_dark("The app"); tap("Today", exact=True); shot("dark-today"); tap("Data", exact=True); need("By app", 20); shot("dark-data"); night("no")
 def dark_by_hand():
     fresh(); tap("Settings"); tap("Dark", exact=True); time.sleep(1.2); shot("settings-dark"); is_dark("Settings"); tap("System", exact=True)
 def big_text():

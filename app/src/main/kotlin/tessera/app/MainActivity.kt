@@ -21,8 +21,9 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
@@ -102,7 +103,9 @@ class AppIcons : Icons {
     private val cache = object : LruCache<String, ImageBitmap>(28 * 1024 * 1024) { override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4 }
     @Composable override fun of(pkg: String): ImageBitmap? {
         val context = LocalContext.current; val side = (72 * context.resources.displayMetrics.density).toInt()
-        val b by produceState(cache.get(pkg), pkg) { if (value == null) value = withContext(Dispatchers.IO) { runCatching { context.packageManager.getApplicationIcon(pkg).toBitmap(side, side).asImageBitmap() }.getOrNull()?.also { cache.put(pkg, it) } } }
+        // Kept apart for each app: a row that is used again for another app must never show the last one's icon.
+        var b by remember(pkg) { mutableStateOf(cache.get(pkg)) }
+        LaunchedEffect(pkg) { if (b == null) b = withContext(Dispatchers.IO) { runCatching { context.packageManager.getApplicationIcon(pkg).toBitmap(side, side).asImageBitmap() }.getOrNull()?.also { cache.put(pkg, it) } } }
         return b
     }
 }

@@ -116,7 +116,7 @@ class Graph(private val context: Context) : Host {
     /** The same facts judged again, after the person changed what they trust or what an app is for. */
     private fun again() = later { if (last == null) read() else publish(build(System.currentTimeMillis())) }
 
-    fun topData(p: Phone): String? = week?.filterKeys { it in p.apps }?.maxByOrNull { it.value.total }?.takeIf { it.value.total > 0 }?.let { "Most data in 7 days: ${p.apps.getValue(it.key).label}, ${tessera.ui.Words.size(it.value.total)}" }
+    fun topData(p: Phone): String? = week?.filterKeys { it in p.apps }?.maxByOrNull { it.value.total }?.takeIf { it.value.total > 0 }?.let { "Most data in 7 days: ${tessera.ui.Words.size(it.value.total)}, ${p.apps.getValue(it.key).label}" }
 
     private fun weekly(now: Long, phone: Phone) {
         val p = store.prefs(); val c = Calendar.getInstance().apply { timeInMillis = now }

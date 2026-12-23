@@ -117,7 +117,7 @@ enum class Tone { PRIMARY, SOFT, PLAIN, HOT, ON_HERO, ON_HERO_SOFT }
         Tone.ON_HERO -> if (l.isGrid) Color.White to Color(0xFF0A0A0A) else Color(0xFFF0FAF9) to Color(0xFF0B4047); Tone.ON_HERO_SOFT -> Color(0x1FFFFFFF) to l.c.onHero
     }
     Press(onClick, modifier.defaultMinSize(minHeight = h), r, if (big) 20.dp else 14.dp, fill = fill, border = if (l.isDay && tone == Tone.SOFT) l.c.edge else Color.Transparent) {
-        Row(Modifier.padding(horizontal = if (small) 16.dp else 22.dp, vertical = 8.dp).then(if (l.isGrid && big && after != null) Modifier.fillMaxWidth() else Modifier), Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+        Row(Modifier.padding(horizontal = if (small) 16.dp else if (icon != null && !big) 12.dp else 22.dp, vertical = 8.dp).then(if (l.isGrid && big && after != null) Modifier.fillMaxWidth() else Modifier), Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
             if (icon != null) Glyph(icon, 22.dp, ink)
             Txt(text, l.t.title.at(if (big) 18 else if (small) 15 else 16), if (l.isGrid && big && after != null) Modifier.weight(1f) else Modifier, ink, align = if (l.isGrid && big && after != null) TextAlign.Start else TextAlign.Center)
             if (after != null) Glyph(after, 22.dp, ink)
