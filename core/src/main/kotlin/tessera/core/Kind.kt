@@ -43,5 +43,15 @@ enum class Kind(private vararg val usual: Access, val alwaysLocation: Boolean = 
             0 -> GAME; 1 -> MUSIC; 2 -> VIDEO; 3 -> PHOTO; 4 -> SOCIAL; 5 -> NEWS; 6 -> MAPS
             else -> null
         }
+
+        /**
+         * Android's categories are wide: "social" also holds messengers, and "maps" holds taxis and running apps. So a
+         * category alone only makes access unusual when none of the kinds it may stand for would need it.
+         */
+        fun within(category: Int): Set<Kind> = when (category) {
+            0 -> setOf(GAME); 1 -> setOf(MUSIC, RECORDER, VIDEO); 2 -> setOf(VIDEO, SOCIAL); 3 -> setOf(PHOTO, SCANNER, SOCIAL); 4 -> setOf(SOCIAL, MESSAGING)
+            5 -> setOf(NEWS, SOCIAL, VIDEO); 6 -> setOf(MAPS, RIDES, TRAVEL, FITNESS, SHOPPING)
+            else -> emptySet()
+        }
     }
 }

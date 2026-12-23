@@ -31,7 +31,8 @@ object Findings {
     const val SENT_FLOOR = 50 * MB
     const val SENT_RATIO = 3
 
-    fun kindOf(app: App, facts: Facts) = facts.kinds[app.pkg] ?: Kind.fromCategory(app.category)
+    /** What the person said the app is for, or everything its Android category may stand for. Empty means nobody knows. */
+    fun kindsOf(app: App, facts: Facts): Set<Kind> = facts.kinds[app.pkg]?.let(::setOf) ?: Kind.within(app.category)
 
     fun of(app: App, facts: Facts): List<Finding> {
         if (!app.enabled || app.archived) return emptyList()
@@ -40,12 +41,13 @@ object Findings {
         // Apps that came with the phone can't be judged by kind or by when they were opened.
         if (!app.system) {
             for (a in addedByUpdate(app, facts.history)) out += Finding(app.pkg, Reason.ADDED_BY_UPDATE, a)
-            kindOf(app, facts)?.let { kind ->
-                for (a in Access.entries) if (app.grant(a).isOn && !kind.expects(a)) out += Finding(app.pkg, Reason.UNUSUAL_FOR_KIND, a)
-                if (app.grant(Access.LOCATION).level == Level.ALL_THE_TIME && kind.expects(Access.LOCATION) && !kind.alwaysLocation)
+            val kinds = kindsOf(app, facts)
+            if (kinds.isNotEmpty()) {
+                for (a in Access.entries) if (app.grant(a).isOn && kinds.none { it.expects(a) }) out += Finding(app.pkg, Reason.UNUSUAL_FOR_KIND, a)
+                if (app.grant(Access.LOCATION).level == Level.ALL_THE_TIME && kinds.any { it.expects(Access.LOCATION) } && kinds.none { it.alwaysLocation })
                     out += Finding(app.pkg, Reason.ALL_THE_TIME_UNUSUAL, Access.LOCATION)
                 val use = facts.week?.get(app.pkg)
-                if (use != null && !kind.sendsMuch && use.offScreenSent >= SENT_FLOOR && use.offScreenSent >= SENT_RATIO * use.offScreenReceived)
+                if (use != null && kinds.none { it.sendsMuch } && use.offScreenSent >= SENT_FLOOR && use.offScreenSent >= SENT_RATIO * use.offScreenReceived)
                     out += Finding(app.pkg, Reason.SENDS_MUCH)
             }
             if (unusedButActive(app, facts)) out += Finding(app.pkg, Reason.UNUSED_STILL_ACTIVE)

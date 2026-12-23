@@ -22,6 +22,14 @@ class FindingsTest {
         assertEquals(null, Kind.fromCategory(7)); assertEquals(Kind.GAME, Kind.fromCategory(0)); assertEquals(null, Kind.fromCategory(-1))
     }
 
+    @Test fun `a wide Android category gets the benefit of the doubt`() {
+        // "Social" may be a messenger, and "maps" may be a taxi or running app: neither is called unusual for what those need.
+        for (c in 0..6) for (k in Kind.within(c)) for (a in Access.entries) if (k.expects(a)) assertEquals(emptyList(), reasons(app(a to inUse).copy(category = c), facts()))
+        assertTrue((0..6).all { Kind.fromCategory(it) in Kind.within(it) }); assertTrue(Kind.within(7).isEmpty())
+        // Once the person says which kind it is, only that kind counts.
+        assertEquals(1, reasons(app(Access.CONTACTS to on).copy(category = 6), facts(Kind.SHOPPING)).size)
+    }
+
     @Test fun `the person's own choice of kind wins over the app's`() {
         val a = app(Access.LOCATION to inUse).copy(category = 0)
         assertEquals(1, reasons(a, facts()).size); assertEquals(0, reasons(a, facts(Kind.MAPS)).size)
