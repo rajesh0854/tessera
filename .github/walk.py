@@ -2,7 +2,7 @@
 
 Every step looks at the words on the screen. A step that fails is printed and the walk goes on, so one run shows everything.
 """
-import re, subprocess, sys, time, os
+import re, subprocess, sys, time, os, struct
 import xml.etree.ElementTree as ET
 
 APP, FIX = "tessera.app", "tessera.fixture"
@@ -199,7 +199,13 @@ def widget():
         sh("input swipe 900 1000 120 1000 200"); time.sleep(1.5)
     assert "Tessera. " in words(), words()[:600] + " || " + "; ".join(l.strip() for l in sh("dumpsys appwidget").splitlines() if "tessera" in l)[:900]; shot("widget-home")
     tap("Tessera. "); need("Last 7 days", 15); home()
-def dark(): sh("cmd uimode night yes"); time.sleep(1); fresh(); shot("dark-today"); tap("Data", exact=True); need("By app", 20); shot("dark-data"); sh("cmd uimode night no")
+def is_dark(name):
+    """A pixel near the bottom edge of the screen, read without any picture library."""
+    raw = subprocess.run(["adb", "exec-out", "screencap"], capture_output=True, timeout=60).stdout; w, h = struct.unpack("<II", raw[:8]); at = len(raw) - w * h * 4 + ((h - 300) * w + 6) * 4
+    assert max(raw[at:at + 3]) < 90, f"{name} is still light: {tuple(raw[at:at + 3])} " + " ".join(l.strip() for l in sh("dumpsys uimode").splitlines() if "ight" in l or "UiMode" in l)[:300]
+def dark(): sh("cmd uimode night yes"); time.sleep(2); fresh(); tap("Apps", exact=True); time.sleep(1); shot("dark-apps"); is_dark("The app"); tap("Today", exact=True); shot("dark-today"); tap("Data", exact=True); need("By app", 20); shot("dark-data"); sh("cmd uimode night no")
+def dark_by_hand():
+    fresh(); tap("Settings"); tap("Dark", exact=True); time.sleep(1.2); shot("settings-dark"); is_dark("Settings"); tap("System", exact=True)
 def big_text():
     sh("settings put system font_scale 1.5"); fresh(); need("Tessera"); shot("big-today"); scroll_to("Phone settings"); shot("big-today-2"); tap("Apps", exact=True); shot("big-apps"); sh("settings put system font_scale 1.0")
 def turned():
@@ -241,7 +247,7 @@ step("Other pages open", pages)
 for d in ["Grid", "Mosaic", "Daylight"]:
     step(f"Design: {d}", lambda d=d: looks(d)); step(f"One kind of access in {d}", lambda d=d: access_page(d))
     if d == "Grid": step("Dragging across Grid's chart names an app", chart_drag); step("The widget works on the home screen", widget)
-    if d == "Mosaic": step("Dark theme", dark)
+    if d == "Mosaic": step("Dark theme", dark); step("Dark chosen in Settings", dark_by_hand)
 step("Large text", big_text)
 step("Turning the phone", turned)
 step("Removing an app is seen", removed)

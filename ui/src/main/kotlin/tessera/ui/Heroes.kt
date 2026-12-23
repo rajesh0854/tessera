@@ -189,19 +189,21 @@ private class Ball(val a: Access, val n: Int, var r: Float, var x: Float, var y:
     BoxWithConstraints(Modifier.fillMaxWidth().height(height)) {
         val w = maxWidth.value; val h = height.value; val top = counts.values.maxOrNull()?.coerceAtLeast(1) ?: 1
         val balls = remember(counts, w, h) {
-            val weight = Access.entries.associateWith { 4300f + 1000f * 9f * (counts[it] ?: 0) / top }; val k = w * h * .8f / weight.values.sum()
+            // Even a tile for no apps must hold its icon, number and word, and the pointed shapes hold less than the round ones.
+            val room = mapOf(Access.NEARBY to 1.3f, Access.ACTIVITY to 1.15f, Access.LOCATION to 1.05f)
+            val weight = Access.entries.associateWith { (5600f + 7600f * (counts[it] ?: 0) / top) * (room[it] ?: 1f) }; val k = w * h * .8f / weight.values.sum()
             Access.entries.mapIndexed { i, a -> Ball(a, counts[a] ?: 0, sqrt(weight.getValue(a) * k / PI.toFloat()), w * (.16f + .68f * ((i * .618f) % 1f)), h * (.2f + .6f * ((i * .382f + .1f) % 1f))) }.also { b -> repeat(500) { relax(b, w, h) } }
         }
         var frame by remember { mutableStateOf(0) }; var moving by remember { mutableStateOf(false) }
         LaunchedEffect(moving) { while (moving) { withFrameNanos { }; repeat(3) { relax(balls, w, h) }; frame++ } }
-        for (b in balls) { val word = Words.of(b.a); val shape = remember { Tile.of(b.a) }
+        for (b in balls) { val word = Words.of(b.a); val tight = b.a == Access.NEARBY || b.a == Access.ACTIVITY; val shape = remember { Tile.of(b.a) }
             Box(Modifier.offset { frame; IntOffset((b.x - b.r).dp.roundToPx(), (b.y - b.r).dp.roundToPx()) }.size((b.r * 2).dp)
                 .drawWithCache { val p = shape.path(size); onDrawBehind { drawPath(p, l.of(b.a)) } }
                 .then(if (plain) Modifier.clearAndSetSemantics { } else Modifier
                     .pointerInput(b) { detectDragGestures({ b.held = true; moving = true }, { b.held = false }, { b.held = false }) { p, d -> p.consume(); b.x += d.x.toDp().value; b.y += d.y.toDp().value; frame++ } }
                     .clickable(remember { MutableInteractionSource() }, null, role = Role.Button) { onOpen(b.a) }.semantics(true) { contentDescription = "${word.name}, ${Words.plural(b.n, "app")}" }), Alignment.Center) {
                 if (plain) Glyph(word.icon, 34.dp, Look.DEEP)
-                else Column(Modifier.clearAndSetSemantics { }, horizontalAlignment = Alignment.CenterHorizontally) { Glyph(word.icon, if (b.r > 58) 24.dp else 20.dp, Look.DEEP); Txt("${b.n}", l.t.number.at((b.r * .5f).roundToInt(), 1.05).held(1f), color = Look.DEEP, max = 1); Txt(word.short, l.t.title.at(13, 1.05).held(1.05f), color = Look.DEEP, max = 1) }
+                else Column(Modifier.offset(y = if (b.a == Access.ACTIVITY) (b.r * .06f).dp else 0.dp).clearAndSetSemantics { }, horizontalAlignment = Alignment.CenterHorizontally) { Glyph(word.icon, if (b.r > 58 && !tight) 24.dp else if (b.r > 46 && !tight) 20.dp else 16.dp, Look.DEEP); Txt("${b.n}", l.t.number.at((b.r * if (tight) .42f else .49f).roundToInt(), 1.05).held(1f), color = Look.DEEP, max = 1); Txt(word.short, l.t.title.at(if (b.r > 46 && !tight) 13 else 12, 1.05).held(1.05f), color = Look.DEEP, max = 1) }
             } }
     }
 }
