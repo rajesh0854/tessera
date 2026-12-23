@@ -73,7 +73,7 @@ object Words {
             when (f.reason) {
                 Reason.FILE_WITH_ACCESSIBILITY -> Triple(Icon.ACCESSIBILITY, "Accessibility is on, and it came from a file", "Accessibility lets an app read what is on screen and tap for you. No app store has reviewed this one.")
                 Reason.ADDED_BY_UPDATE -> Triple(Icon.NEW, "${a!!.name} access is new", "An update started asking for it, and it is allowed now.")
-                Reason.UNUSUAL_FOR_KIND -> Triple(a!!.icon, "${a.name} access is unusual here", "${article(phone.kinds[app.pkg] ?: Kind.fromCategory(app.category) ?: Kind.GAME).replaceFirstChar { it.uppercase() }} doesn’t usually need it. ${a.what.substringBefore(". ").trimEnd('.')}.")
+                Reason.UNUSUAL_FOR_KIND -> Triple(a!!.icon, "${a.name} access is unusual here", "${article(phone.kinds[app.pkg] ?: Kind.fromCategory(app.category) ?: Kind.GAME).replaceFirstChar { it.uppercase() }} doesn’t usually need it. This ${a.what.substringBefore(". ").trimEnd('.').replaceFirstChar { it.lowercase() }}.")
                 Reason.ALL_THE_TIME_UNUSUAL -> Triple(Icon.LOCATION, "Location all the time", "It can check where you are even when it’s closed. Few apps of its kind need that.")
                 Reason.UNUSED_STILL_ACTIVE -> Triple(Icon.HOURGLASS, "Not opened for ${days(phone.opened?.get(app.pkg) ?: now, now)} days", "It has still used data in the background, or can check your location all the time.")
                 Reason.SENDS_MUCH -> Triple(Icon.UPLOAD, "Sent far more than it received", "While you weren’t using it, in the last 7 days. Android can’t say whether that went to the internet or stayed on your own network.")
