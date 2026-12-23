@@ -18,7 +18,7 @@ This is step 1 of the build plan: a plain test app, **Tessera probe**, that show
 ./gradlew :probe:assembleDebug      # the test app
 ```
 
-GitHub runs both on every change, runs the phone tests on four versions of Android, and keeps the test app under **Actions > the latest run > tessera-probe**.
+GitHub runs both on every change, runs the phone tests on five versions of Android, and keeps the test app under **Actions > the latest run > probe-debug.apk**.
 
 ## Try it on a phone
 

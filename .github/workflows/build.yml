@@ -25,8 +25,6 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
-      - name: Which Android 17 phones exist
-        run: '"$ANDROID_HOME"/cmdline-tools/latest/bin/sdkmanager --list 2>/dev/null | grep -E "system-images;android-(36|37)" | cut -c1-90 || true'
       - run: ./gradlew :probe:assembleDebug :fixture:assembleDebug :probe:lintDebug
       - name: The app must not have internet permission
         run: |
@@ -36,7 +34,8 @@ jobs:
           ! grep -E "android.permission.(INTERNET|ACCESS_NETWORK_STATE)" permissions.txt
       - uses: actions/upload-artifact@v7
         with:
-          name: tessera-probe
+          # One file, not a zip, so that it can be installed as it comes.
+          archive: false
           path: probe/build/outputs/apk/debug/probe-debug.apk
 
   phone:
@@ -45,7 +44,7 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: { api: [29, 33, 34, 36] }
+      matrix: { api: ["29", "33", "34", "36", "37.0"] }
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
