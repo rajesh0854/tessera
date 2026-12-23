@@ -5,6 +5,8 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -38,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -225,8 +228,9 @@ private fun android(sdk: Int): String? = when { sdk <= 0 || sdk >= 33 -> null; s
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(if (l.isGrid) 16.dp else 30.dp)).background(if (l.isDay) l.c.panel else l.c.hero).then(if (l.isDay) Modifier.border(1.dp, l.c.edge, RoundedCornerShape(30.dp)) else Modifier).padding(18.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) { if (l.isGrid) Glyph(Icon.CLOUD_OFF, 36.dp, l.c.onHero) else Mark(56.dp, Access.CAMERA, Icon.CLOUD_OFF); Column { Txt("Nothing leaves this phone", l.t.title.at(18), color = l.c.onHero); Txt("Tessera has no internet permission.", l.t.small, color = l.c.mutedHero) } }
         Section("Design")
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { for (d in Design.entries) { val on = s.design == d
-            Column(Modifier.weight(1f).semantics(true) { selected = on }, horizontalAlignment = Alignment.CenterHorizontally) {
-                Press({ s.change(p.copy(design = d.name)) }, Modifier.fillMaxWidth().border(3.dp, if (on) l.c.ink else Color.Transparent, RoundedCornerShape(25.dp)).padding(6.dp).semantics { contentDescription = "${d.title} design" }, 20.dp) { Thumb(d, l.dark, Modifier.fillMaxWidth().aspectRatio(112f / 158f)) }
+            // The name under the picture picks the design too.
+            Column(Modifier.weight(1f).clickable(remember { MutableInteractionSource() }, null, role = Role.RadioButton) { s.change(p.copy(design = d.name)) }.semantics(true) { selected = on; contentDescription = "${d.title} design" }, horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.fillMaxWidth().border(3.dp, if (on) l.c.ink else Color.Transparent, RoundedCornerShape(25.dp)).padding(6.dp).clip(RoundedCornerShape(20.dp))) { Thumb(d, l.dark, Modifier.fillMaxWidth().aspectRatio(112f / 158f)) }
                 Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(5.dp), Alignment.CenterVertically) { if (on) Glyph(Icon.CHECK_CIRCLE, 18.dp); Txt(d.title, l.t.title.at(15), max = 1) } } } }
         Txt("Changes the whole app at once, widgets included.", l.t.small, Modifier.padding(horizontal = 6.dp, vertical = 14.dp), l.c.muted)
         Choice(listOf("System", "Light", "Dark"), listOf("SYSTEM", "LIGHT", "DARK").indexOf(p.theme).coerceAtLeast(0)) { s.change(p.copy(theme = listOf("SYSTEM", "LIGHT", "DARK")[it])) }; Spacer(Modifier.height(10.dp))

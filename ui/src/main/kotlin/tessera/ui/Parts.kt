@@ -114,7 +114,7 @@ enum class Tone { PRIMARY, SOFT, PLAIN, HOT, ON_HERO, ON_HERO_SOFT }
     val r = if (l.isGrid) (if (big) 16.dp else 14.dp) else h / 2
     val (fill, ink) = when (tone) {
         Tone.PRIMARY -> l.c.primary to l.c.onPrimary; Tone.SOFT -> (if (l.isDay) l.c.panel else l.c.soft) to l.c.ink; Tone.PLAIN -> Color.Transparent to l.c.ink; Tone.HOT -> l.c.hot to l.c.onHot
-        Tone.ON_HERO -> Color(0xFFF0FAF9) to Color(0xFF0B4047); Tone.ON_HERO_SOFT -> Color(0x1FFFFFFF) to l.c.onHero
+        Tone.ON_HERO -> if (l.isGrid) Color.White to Color(0xFF0A0A0A) else Color(0xFFF0FAF9) to Color(0xFF0B4047); Tone.ON_HERO_SOFT -> Color(0x1FFFFFFF) to l.c.onHero
     }
     Press(onClick, modifier.defaultMinSize(minHeight = h), r, if (big) 20.dp else 14.dp, fill = fill, border = if (l.isDay && tone == Tone.SOFT) l.c.edge else Color.Transparent) {
         Row(Modifier.padding(horizontal = if (small) 16.dp else 22.dp, vertical = 8.dp).then(if (l.isGrid && big && after != null) Modifier.fillMaxWidth() else Modifier), Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
@@ -195,8 +195,8 @@ fun DrawScope.bead(g: Color, dark: Boolean, center: Offset = this.center, r: Flo
 // ---------- Panels and rows ----------
 @Composable fun Modifier.panel(shape: Shape = RoundedCornerShape(look.round), fill: Color = look.c.panel): Modifier = clip(shape).background(fill).border(1.dp, if (look.isMosaic) Color.Transparent else look.c.edge, shape)
 @Composable fun Card(modifier: Modifier = Modifier, fill: Color = look.c.panel, onClick: (() -> Unit)? = null, pad: Dp = 20.dp, content: @Composable ColumnScope.() -> Unit) {
-    if (onClick == null) Column(modifier.panel(fill = fill).padding(pad), content = content)
-    else Press(onClick, modifier, look.round, fill = fill, border = if (look.isMosaic) Color.Transparent else look.c.edge, align = Alignment.TopStart) { Column(Modifier.fillMaxWidth().padding(pad), content = content) }
+    if (onClick == null) Column(modifier.fillMaxWidth().panel(fill = fill).padding(pad), content = content)
+    else Press(onClick, modifier.fillMaxWidth(), look.round, fill = fill, border = if (look.isMosaic) Color.Transparent else look.c.edge, align = Alignment.TopStart) { Column(Modifier.fillMaxWidth().padding(pad), content = content) }
 }
 
 /** One row of a list. The first and last know their place, so long lists can be built as they scroll. */

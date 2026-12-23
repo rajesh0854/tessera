@@ -95,7 +95,7 @@ def first_run():
     else: tap("Continue")
     time.sleep(.8); shot("scan"); need("your phone today", 60); shot("baseline"); tap("Open Tessera"); need("Last 7 days", 20); shot("today-daylight")
 def right_count():
-    n = int(re.findall(r"shown=(\d+)", checked())[-1]); tap("Apps", exact=True); need(f"Search {n} apps")
+    n = int(re.findall(r"shown=(\d+)", checked())[-1]); tap("Apps", exact=True); need(f"{n} apps", exact=True)
     mine = {l[8:].strip() for l in sh("pm list packages -3").splitlines() if l.startswith("package:")}
     assert mine and n >= len(mine), (n, len(mine)); shot("apps-daylight")
 
@@ -174,11 +174,16 @@ def pdf():
 def rule():
     fresh(); tap("Settings"); tap("Watch rules", scroll=True); tap("New rule"); need("Tell me when"); shot("new-rule"); tap("microphone"); tap("Save rule"); need("Any app gets contacts"); shot("rules")
     grant("READ_CONTACTS"); background(); n = notices(); assert "any app gets contacts" in n, re.findall(r"android.(?:title|bigText)=.*", n)[:12]
+def keep_from_alert():
+    grant("ACTIVITY_RECOGNITION"); background(); assert "Tessera fixture can read your activity" in notices(); sh("cmd statusbar expand-notifications"); time.sleep(2)
+    if not see("Keep it", 3): tap("Expand", 5) if find("Expand") else swipe(False)
+    shot("alert-buttons"); tap("Keep it"); time.sleep(3); sh("cmd statusbar collapse"); assert "Tessera fixture can read your activity" not in re.sub(r"(?s)Historical.*", "", notices().split("mArchive")[0]), "the alert stayed"
+    fresh(); tap("Settings"); tap("Trusted apps", scroll=True); need("You chose to keep it"); need("Tessera fixture")
 def pages():
     fresh(); tap("High-power access", scroll=True); need("Sees what you type"); shot("power"); back(); tap("Phone settings", scroll=True); need("USB debugging is on"); shot("health"); back(); tap("unused app", scroll=True); shot("unused"); back()
     top(); tap("Settings"); tap("Your week in apps", scroll=True); need("Save a report"); shot("weekly"); back(); tap("How often Tessera checks", scroll=True); shot("checks"); back(); tap("Trusted apps", scroll=True); need("Trusted apps"); shot("trusted")
 def looks(name):
-    fresh(); tap("Settings"); need("Design"); tap(name, exact=True) if find(name, True) else tap(name); time.sleep(1.2); shot(f"settings-{name}"); back(); shot(f"today-{name}")
+    fresh(); tap("Settings"); need("Design"); tap(name, exact=True); time.sleep(1.2); shot(f"settings-{name}"); back(); shot(f"today-{name}")
     n = nodes(); tap("Apps", exact=True); shot(f"apps-{name}"); tap("Tessera fixture", scroll=True); shot(f"app-{name}"); back(); tap("Data", exact=True); need("By app", 20); shot(f"data-{name}"); tap("Timeline", exact=True); shot(f"timeline-{name}"); tap("Today", exact=True); top()
 def access_page(name): tap("Camera, ") if find("Camera, ") else tap("Camera"); need("use your camera"); shot(f"access-{name}"); back()
 def widget():
@@ -195,6 +200,13 @@ def wipe():
     fresh(); tap("Settings"); tap("Delete history", scroll=True, exact=True); need("Delete your history?"); shot("wipe"); n = [x for x in nodes() if "Delete history" in x[0]]; l, t, r, b = max(n, key=lambda x: x[2][3])[2]; sh(f"input tap {(l + r) // 2} {(t + b) // 2}"); need("History deleted", 20); back(); tap("Timeline", exact=True); need("Your history starts now"); shot("empty-timeline")
 def removed():
     sh(f"pm uninstall {FIX}"); background(); start(); tap("Timeline", exact=True); need("Tessera fixture removed"); shot("removed")
+def sunday():
+    adb("root"); time.sleep(3); adb("wait-for-device"); sh("settings put global auto_time 0")
+    now = int(sh("date +%s")); day = now + 86400
+    while time.gmtime(day).tm_wday != 6: day += 86400
+    d = time.gmtime(day); sh(f"date -u {time.strftime('%m%d', d)}1130{time.strftime('%Y', d)}.00"); assert "Sun" in sh("date"), sh("date")
+    background(); n = notices(); assert "Your week in apps" in n and "app" in n, re.findall(r"android.title=.*", n)[:12]
+    sh("cmd notification cancel_all 2>/dev/null; true"); background(); assert notices().count("title=String (Your week in apps)") <= 1
 def no_crash():
     log = adb("logcat", "-d", "-b", "crash"); ours = [l for l in log.splitlines() if "tessera.app" in l]; assert not ours, ours[:12]
     err = [l for l in checked().splitlines() if " E " in l or "failed" in l]; assert not err, err[:8]
@@ -216,6 +228,7 @@ step("A file is checked before installing", file_check)
 step("The spreadsheet is saved", csv)
 step("The PDF is saved", pdf)
 step("A watch rule comes true", rule)
+step("Keep it works from the alert", keep_from_alert)
 step("Other pages open", pages)
 for d in ["Grid", "Mosaic", "Daylight"]:
     step(f"Design: {d}", lambda d=d: looks(d)); step(f"One kind of access in {d}", lambda d=d: access_page(d))
@@ -225,6 +238,7 @@ step("Large text", big_text)
 step("Turning the phone", turned)
 step("Removing an app is seen", removed)
 step("Deleting history starts over", wipe)
+step("The Sunday summary comes", sunday)
 step("No crash and no failed read", no_crash)
 print(f"{good} worked, {len(bad)} failed on API {API}"); print("\n".join(l for l in checked().splitlines() if "checked apps" in l)[-900:])
 sys.exit(bool(bad))

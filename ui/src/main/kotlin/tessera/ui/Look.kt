@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -83,11 +84,13 @@ enum class Design(val title: String) { DAYLIGHT("Daylight"), GRID("Grid"), MOSAI
         private fun kinds(d: Design, f: Fonts): TypeSet {
             fun s(family: FontFamily, weight: Int, size: Double, line: Double, track: Double) = TextStyle(fontFamily = family, fontWeight = FontWeight(weight), fontSize = size.sp, lineHeight = line.em, letterSpacing = track.em,
                 lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
+            // Titles break into even lines, so no word is left alone on the last one.
+            fun TypeSet.even() = copy(display = display.copy(lineBreak = LineBreak.Heading), h1 = h1.copy(lineBreak = LineBreak.Heading), h2 = h2.copy(lineBreak = LineBreak.Heading))
             return when (d) {
                 Design.DAYLIGHT -> f.daylight.let { TypeSet(s(it, 600, 40.0, 1.05, -.035), s(it, 600, 29.0, 1.12, -.028), s(it, 600, 20.0, 1.2, -.01), s(it, 600, 16.0, 1.3, 0.0), s(it, 400, 16.0, 1.42, 0.0), s(it, 400, 14.0, 1.4, 0.0), s(it, 300, 78.0, 1.0, -.055)) }
                 Design.GRID -> f.grid.let { TypeSet(s(it, 600, 46.0, 1.0, -.055), s(it, 600, 30.0, 1.06, -.045), s(it, 600, 20.0, 1.2, -.03), s(it, 560, 16.0, 1.3, -.01), s(it, 400, 16.0, 1.42, 0.0), s(it, 400, 14.0, 1.4, 0.0), s(it, 600, 150.0, .8, -.075)) }
                 Design.MOSAIC -> f.mosaic.let { TypeSet(s(it, 780, 42.0, 1.04, -.028), s(it, 780, 31.0, 1.08, -.022), s(it, 780, 20.0, 1.2, -.01), s(it, 640, 16.0, 1.3, 0.0), s(it, 400, 16.0, 1.42, 0.0), s(it, 400, 14.0, 1.4, 0.0), s(it, 780, 60.0, 1.0, -.03)) }
-            }
+            }.even()
         }
     }
 }

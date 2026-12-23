@@ -41,14 +41,15 @@ object Report {
         fun room(need: Float) { if (page == null || y + need > h - 52) fresh() }
         fun cut(t: String, p: TextPaint, width: Float) = TextUtils.ellipsize(t, p, width, TextUtils.TruncateAt.END).toString()
         fun wrap(t: String, p: TextPaint, x: Float, width: Float, step: Float) { var rest = t; while (rest.isNotEmpty()) { room(step); val fit = p.breakText(rest, true, width, null).coerceAtLeast(1); val at = if (fit < rest.length) rest.lastIndexOf(' ', fit).takeIf { it > 0 } ?: fit else fit; c!!.drawText(rest.substring(0, at), x, y, p); y += step; rest = rest.substring(at).trimStart() } }
-        fun section(t: String) { room(64f); y += 16; c!!.drawText(t, m, y, head); y += 10; c!!.drawLine(m, y, w - m, y, Paint().apply { color = line; strokeWidth = 1f }); y += 16 }
+        fun section(t: String) { room(74f); y += 24; c!!.drawText(t, m, y, head); y += 10; c!!.drawLine(m, y, w - m, y, Paint().apply { color = line; strokeWidth = 1f }); y += 16 }
 
         fresh(); y += 14; c!!.drawText("What your apps can use", m, y, title); y += 20; c!!.drawText(name, m, y, small); y += 6
         section("At a glance")
         for ((a, b) in listOf("Apps with an icon" to "${p.shown.size}", "Worth a look" to "${p.worth.size}") + Access.entries.map { "Can use ${Words.of(it).name.lowercase().replace("sms", "SMS")}" to "${p.holding(it).size}" }) { room(16f); c!!.drawText(a, m, y, body); c!!.drawText(b, 300f - strong.measureText(b), y, strong); y += 16 }
         if (p.worth.isNotEmpty()) { section("Worth a look"); for ((a, f) in p.worth) { val case = Words.case(a, f, p, p.checkedAt); room(44f); c!!.drawText(cut(case.title, strong, w - 2 * m), m, y, strong); y += 14; for ((_, t, b) in case.facts) wrap("$t. $b", small, m, w - 2 * m, 12f); y += 6 } }
-        section("Every app")
+        section("Every app"); var parts = false
         for (a in apps(p)) {
+            if (!parts && !a.isShown) { parts = true; section("Parts of Android that have access") }
             val on = Access.entries.filter { a.grant(it).isOn }; val uses = (on.map { "${Words.of(it).name} (${Words.level(it, a.grant(it)).lowercase()})" } + a.powers.map { Words.power(it) }).ifEmpty { listOf("No access") }.joinToString(", ")
             room(46f); val tag = if (p.isHot(a.pkg)) "Worth a look" else ""; c!!.drawText(cut(a.label, strong, w - 2 * m - 90), m, y, strong); if (tag.isNotEmpty()) c!!.drawText(tag, w - m - warn.measureText(tag), y, warn); y += 13
             wrap(uses, body, m, w - 2 * m, 13f)

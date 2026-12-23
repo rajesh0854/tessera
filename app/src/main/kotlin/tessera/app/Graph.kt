@@ -128,6 +128,8 @@ class Graph(private val context: Context) : Host {
     /** What may have changed while the person was in Android's settings. */
     fun refresh() {
         session.now = System.currentTimeMillis(); session.usage = reader.hasUsageAccess(); session.notifications = context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
+        // Stopping an app by hand also cancels its checks, so opening it again starts them again.
+        if (session.prefs.started) CheckJob.start(context)
         if (session.prefs.started || session.phone != null) check()
     }
 

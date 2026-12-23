@@ -90,6 +90,9 @@ fun Modifier.sky(l: Look, sky: Sky = Sky.PLAIN, tint: Color? = null): Modifier =
     }
 }
 
+/** The colour at the very top of the sky, behind the clock. */
+fun skyTop(l: Look, sky: Sky, tint: Color?): Color = when { !l.isDay -> l.c.bg; tint != null -> l.c.bg.mix(tint, .4f); l.dark -> l.c.bg.mix(Color(if (sky == Sky.WARM) 0xFF2B425A else 0xFF35608A), .8f); sky == Sky.WARM -> Color(0xFFBCD4EC); sky == Sky.CLEAR -> Color(0xFFA2CDF4); else -> Color(0xFFB6D4F1) }
+
 enum class Sun { WARM, CALM, BLUE }
 /** The glass ball at the centre of Daylight. */
 @Composable fun Orb(size: Dp, sun: Sun = Sun.BLUE, content: @Composable BoxScope.() -> Unit = {}) {

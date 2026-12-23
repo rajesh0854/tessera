@@ -72,8 +72,8 @@ object Words {
             val a = f.access?.let { of(it) }
             when (f.reason) {
                 Reason.FILE_WITH_ACCESSIBILITY -> Triple(Icon.ACCESSIBILITY, "Accessibility is on, and it came from a file", "Accessibility lets an app read what is on screen and tap for you. No app store has reviewed this one.")
-                Reason.ADDED_BY_UPDATE -> Triple(Icon.NEW, "${a!!.name} is new", "An update started asking for it, and it is allowed now.")
-                Reason.UNUSUAL_FOR_KIND -> Triple(a!!.icon, "${a.name} is unusual here", "${article(phone.kinds[app.pkg] ?: Kind.fromCategory(app.category) ?: Kind.GAME).replaceFirstChar { it.uppercase() }} doesn’t usually need it. ${a.what.substringBefore(". ").trimEnd('.')}.")
+                Reason.ADDED_BY_UPDATE -> Triple(Icon.NEW, "${a!!.name} access is new", "An update started asking for it, and it is allowed now.")
+                Reason.UNUSUAL_FOR_KIND -> Triple(a!!.icon, "${a.name} access is unusual here", "${article(phone.kinds[app.pkg] ?: Kind.fromCategory(app.category) ?: Kind.GAME).replaceFirstChar { it.uppercase() }} doesn’t usually need it. ${a.what.substringBefore(". ").trimEnd('.')}.")
                 Reason.ALL_THE_TIME_UNUSUAL -> Triple(Icon.LOCATION, "Location all the time", "It can check where you are even when it’s closed. Few apps of its kind need that.")
                 Reason.UNUSED_STILL_ACTIVE -> Triple(Icon.HOURGLASS, "Not opened for ${days(phone.opened?.get(app.pkg) ?: now, now)} days", "It has still used data in the background, or can check your location all the time.")
                 Reason.SENDS_MUCH -> Triple(Icon.UPLOAD, "Sent far more than it received", "While you weren’t using it, in the last 7 days. Android can’t say whether that went to the internet or stayed on your own network.")
@@ -86,7 +86,7 @@ object Words {
         }
         return when {
             first.reason == Reason.FILE_WITH_ACCESSIBILITY -> Case(title, facts, "Turn off Accessibility", listOf("Installed apps", n, "Off"), Place.ACCESSIBILITY)
-            a != null -> Case(title, facts, "Turn off ${of(a).name.lowercase().replace("sms", "SMS")}", listOf("Permissions", of(a).let { if (it.name == "Nearby") "Nearby devices" else if (it.name == "Activity") "Physical activity" else if (it.name == "Photos") "Photos and videos" else it.name }, "Don’t allow"), Place.APP_INFO)
+            a != null -> Case(title, facts, "Turn off ${if (a == Access.NEARBY) "nearby devices" else of(a).name.lowercase().replace("sms", "SMS")}", listOf("Permissions", of(a).let { if (it.name == "Nearby") "Nearby devices" else if (it.name == "Activity") "Physical activity" else if (it.name == "Photos") "Photos and videos" else it.name }, "Don’t allow"), Place.APP_INFO)
             else -> Case(title, facts, "Open its settings", listOf("App info", "Permissions or Uninstall"), Place.APP_INFO)
         }
     }
@@ -117,7 +117,7 @@ object Words {
         What.TURNED_OFF -> "It can’t run"; What.TURNED_ON -> "It can run again"
         What.POWER_ON -> when (e.power!!) { Power.ACCESSIBILITY -> "It can read and control your screen"; Power.NOTIFICATIONS -> "It can read notifications as they arrive"; Power.KEYBOARD -> "It sees what you type with it"; Power.DEVICE_ADMIN -> "It can lock or erase the phone" }
         What.POWER_OFF -> "It had it before"
-        What.ACCESS -> if (e.to!!.isOn) level(e.access!!, e.to!!) + if (e.withUpdate) ". Came with an update" else "" else if (e.isNewRequest) "Not allowed so far" + if (e.withUpdate) ". Came with an update" else "" else if (e.from!!.isOn) "It was allowed before" else "It was never allowed"
+        What.ACCESS -> if (e.to!!.isOn) level(e.access!!, e.to!!).replace("Allowed", "Allowed now") + if (e.withUpdate) ". Came with an update" else "" else if (e.isNewRequest) "Not allowed so far" + if (e.withUpdate) ". Came with an update" else "" else if (e.from!!.isOn) "It was allowed before" else "It was never allowed"
     }
 
     fun join(x: List<String>) = when (x.size) { 0 -> ""; 1 -> x[0]; else -> x.dropLast(1).joinToString(", ") + " and " + x.last() }
@@ -129,7 +129,7 @@ object Words {
     fun alertText(a: Alert, app: App?): String {
         val extra = a.events.size - 1
         val base = a.events.firstOrNull { it.isGain } ?: a.events.first()
-        return listOfNotNull(detail(base, app).trimEnd('.') + ".", if (extra > 0) "${plural(extra, "more change")}." else null, a.rule?.let { "Your rule: ${rule(it).replaceFirstChar { c -> c.lowercase() }}." }).joinToString(" ")
+        return listOfNotNull(detail(base, app).trimEnd('.') + ".", if (extra > 0) "${plural(extra, "more change")}." else null, if (app != null && a.rule == null) "Tap to see all it can use." else null, a.rule?.let { "Your rule: ${rule(it).replaceFirstChar { c -> c.lowercase() }}." }).joinToString(" ")
     }
 
     // ---- Time ----

@@ -57,6 +57,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -161,7 +162,8 @@ class Body(private val list: LazyListScope, val side: Dp) {
     SideEffect { here.nav.darkTop = if (darkTop != null && offHero) null else darkTop }
     Box(Modifier.fillMaxSize().sky(l, sky, tint)) {
         LazyColumn(Modifier.fillMaxSize(), state, PaddingValues(bottom = bars.bottom + if (tab != null) 118.dp else 32.dp)) { Body(this, side).content() }
-        if (moved && (darkTop == null || offHero)) Box(Modifier.fillMaxWidth().height(bars.top).background((if (l.isDay && !l.dark) Color(0xFFDDE8F2) else l.c.bg).copy(alpha = .94f)))
+        // Words that scroll under the clock fade into the sky behind them.
+        if (moved && (darkTop == null || offHero)) { val top = skyTop(l, sky, tint); Box(Modifier.fillMaxWidth().height(bars.top + 12.dp).background(Brush.verticalGradient(0f to top.copy(alpha = .97f), .7f to top.copy(alpha = .9f), 1f to top.copy(alpha = 0f)))) }
         if (tab != null) NavBar(tab, Modifier.align(Alignment.BottomCenter)) { here.nav.tab(it) }
     }
 }
