@@ -2,7 +2,7 @@ plugins { id("com.android.library"); id("org.jetbrains.kotlin.plugin.compose") }
 
 android {
     namespace = "tessera.ui"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
     defaultConfig { minSdk = 29 }
     buildFeatures { compose = true }
 }
