@@ -43,6 +43,18 @@ class LevelsTest {
         assertEquals(Grant(Level.ALLOWED), Levels.of(r, 31, 36)[Access.NEARBY])
     }
 
+    @Test fun `local network counts only for apps built for Android 17`() {
+        val r = ask("ACCESS_LOCAL_NETWORK" to true)
+        assertEquals(Grant(Level.ALLOWED), Levels.of(r, 37, 37)[Access.NEARBY])
+        assertEquals(Grant.NotAsked, Levels.of(r, 37, 36)[Access.NEARBY]) // switched on by Android, not by the person
+        assertEquals(Grant.NotAsked, Levels.of(r, 36, 37)[Access.NEARBY])
+    }
+
+    @Test fun `accounts are not contacts and emergency alerts are not messages`() {
+        val m = Levels.of(ask("GET_ACCOUNTS" to true, "READ_CELL_BROADCASTS" to true), 36, 36)
+        assertEquals(Grant.NotAsked, m[Access.CONTACTS]); assertEquals(Grant.NotAsked, m[Access.SMS])
+    }
+
     @Test fun `one allowed permission of a group is enough, and look-alike names are ignored`() {
         assertEquals(Grant(Level.ALLOWED), Levels.of(ask("READ_CONTACTS" to false, "WRITE_CONTACTS" to true), 36, 36)[Access.CONTACTS])
         assertEquals(Grant.NotAsked, Levels.of(listOf(Requested("com.evil.permission.CAMERA", true)), 36, 36)[Access.CAMERA])

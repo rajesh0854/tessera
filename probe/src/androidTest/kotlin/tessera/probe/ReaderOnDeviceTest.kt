@@ -36,6 +36,7 @@ class ReaderOnDeviceTest {
         addAll(listOf("ACCESS_BACKGROUND_LOCATION", "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "CAMERA", "RECORD_AUDIO", "READ_CONTACTS", "READ_SMS", "ACTIVITY_RECOGNITION"))
         if (Build.VERSION.SDK_INT >= 31) add("BLUETOOTH_CONNECT")
         if (Build.VERSION.SDK_INT >= 33) addAll(listOf("READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO")) else add("READ_EXTERNAL_STORAGE")
+        if (Build.VERSION.SDK_INT >= 37) add("ACCESS_LOCAL_NETWORK")
         if (Build.VERSION.SDK_INT >= 34) add("READ_MEDIA_VISUAL_USER_SELECTED")
     }
 
@@ -67,6 +68,12 @@ class ReaderOnDeviceTest {
         assertEquals(Grant(Level.ALLOWED), read(Access.PHOTOS))
     }
 
+    @Test fun nearbyLevels() {
+        val names = buildList { if (Build.VERSION.SDK_INT >= 31) add("BLUETOOTH_CONNECT"); if (Build.VERSION.SDK_INT >= 37) add("ACCESS_LOCAL_NETWORK") }
+        assertEquals(if (names.isEmpty()) Grant.NotAsked else Grant.Off, read(Access.NEARBY))
+        for (n in names) { set(n, true); assertEquals(n, Grant(Level.ALLOWED), read(Access.NEARBY)); set(n, false); assertEquals(n, Grant.Off, read(Access.NEARBY)) }
+    }
+
     @Test fun oneSwitchIsOneLineInTheTimeline() {
         val before = reader.snapshot(); set("CAMERA", true); val after = reader.snapshot()
         val e = Timeline.between(before, after).filter { it.pkg == app }.single()
@@ -89,6 +96,8 @@ class ReaderOnDeviceTest {
             val now = System.currentTimeMillis()
             return reader.data(now - 6 * 3_600_000L, now + 6 * 3_600_000L)!!.filter { it.uid == uid }.sumOf { it.received }
         }
+        // The computer counts as the local network, which Android 17 keeps behind a permission of its own.
+        if (Build.VERSION.SDK_INT >= 37) set("ACCESS_LOCAL_NETWORK", true)
         val before = received()
         val id = "run-${System.nanoTime()}"
         shell("am start -W -n $app/.DownloadActivity --es id $id --es url http://10.0.2.2:8099/50mb.bin")

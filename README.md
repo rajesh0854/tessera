@@ -32,4 +32,5 @@ GitHub runs both on every change, runs the phone tests on five versions of Andro
 
 - Apps in a work profile or private space can't be seen from outside it.
 - A change that was made and undone between two checks leaves no trace.
+- Apps that only read which accounts are on the phone, or emergency alerts, are not listed under Contacts or SMS here. Android's settings do list them there.
 - Android 10 to 12 can't tell a downloaded file from other files, only that Android's own installer was used.

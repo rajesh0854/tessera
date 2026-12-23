@@ -2,7 +2,7 @@
 import glob, sys
 import xml.etree.ElementTree as ET
 
-EXPECTED = 8
+EXPECTED = 9
 ran = bad = 0
 for path in glob.glob("probe/build/outputs/androidTest-results/**/*.xml", recursive=True):
     for case in ET.parse(path).getroot().iter("testcase"):

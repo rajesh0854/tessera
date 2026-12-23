@@ -47,8 +47,16 @@ object Levels {
 
     private val CONTACTS = setOf("READ_CONTACTS", "WRITE_CONTACTS")
     private val SMS = setOf("READ_SMS", "RECEIVE_SMS", "SEND_SMS", "RECEIVE_MMS", "RECEIVE_WAP_PUSH")
-    private val NEARBY = setOf("BLUETOOTH_SCAN", "BLUETOOTH_CONNECT", "BLUETOOTH_ADVERTISE", "NEARBY_WIFI_DEVICES", "UWB_RANGING")
+    private val NEARBY = setOf("BLUETOOTH_SCAN", "BLUETOOTH_CONNECT", "BLUETOOTH_ADVERTISE", "NEARBY_WIFI_DEVICES", "UWB_RANGING", "RANGING")
+    /**
+     * New in Android 17. Android switches it on by itself for every app built for an older version that uses the
+     * internet. Nobody chose that, and counting it would put almost every app under Nearby.
+     */
+    private const val LOCAL_NETWORK = "ACCESS_LOCAL_NETWORK"
     private val MEDIA = setOf("READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO")
+
+    // Left out on purpose, although Android's settings file them under Contacts and SMS: GET_ACCOUNTS shows which
+    // accounts are on the phone, not contacts, and READ_CELL_BROADCASTS shows emergency alerts, not messages.
 
     /** @param sdk the phone's API level. @param targetSdk the API level the app was built for. */
     fun of(requested: List<Requested>, sdk: Int, targetSdk: Int): Map<Access, Grant> {
@@ -73,7 +81,7 @@ object Levels {
             Access.PHOTOS to photos(asked, sdk),
             Access.ACTIVITY to simple(setOf("ACTIVITY_RECOGNITION"), Level.ALLOWED),
             // Before Android 12 these are ordinary permissions with no switch, so there is nothing to show.
-            Access.NEARBY to if (sdk >= 31) simple(NEARBY, Level.ALLOWED) else Grant.NotAsked,
+            Access.NEARBY to if (sdk >= 31) simple(if (sdk >= 37 && targetSdk >= 37) NEARBY + LOCAL_NETWORK else NEARBY, Level.ALLOWED) else Grant.NotAsked,
         )
     }
 
