@@ -1,0 +1,230 @@
+"""Uses the finished app on a virtual phone the way a person would, and checks what it says against what was really done.
+
+Every step looks at the words on the screen. A step that fails is printed and the walk goes on, so one run shows everything.
+"""
+import re, subprocess, sys, time, os
+import xml.etree.ElementTree as ET
+
+APP, FIX = "tessera.app", "tessera.fixture"
+API = int(float(subprocess.run(["adb", "shell", "getprop", "ro.build.version.sdk"], capture_output=True, text=True).stdout))
+bad, good, shots = [], 0, 0
+os.makedirs("shots", exist_ok=True)
+
+def adb(*a, wait=60):
+    try: return subprocess.run(["adb", *a], capture_output=True, timeout=wait).stdout.decode(errors="replace")
+    except subprocess.TimeoutExpired: return ""
+def sh(c, wait=60): return adb("shell", c, wait=wait)
+
+def nodes():
+    for _ in range(4):
+        sh("rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml")
+        x = adb("exec-out", "cat", "/sdcard/ui.xml")
+        if x.startswith("<?xml"):
+            out = []
+            for n in ET.fromstring(x).iter("node"):
+                b = list(map(int, re.findall(r"-?\d+", n.get("bounds", "[0,0][0,0]"))))
+                t = (n.get("text") or "", n.get("content-desc") or "")
+                if any(t) and b[2] > b[0] and b[3] > b[1]: out.append((*t, b, n.get("package")))
+            return out
+        time.sleep(1)
+    return []
+def words(): return " | ".join(f"{t} {d}".strip() for t, d, _, _ in nodes())
+def find(what, exact=False):
+    hits = [n for n in nodes() if any((v == what) if exact else (what.lower() in v.lower()) for v in n[:2])]
+    return hits[-1] if exact and hits else (min(hits, key=lambda n: len(n[0] or n[1])) if hits else None)
+def see(what, secs=12, exact=False):
+    end = time.time() + secs
+    while True:
+        n = find(what, exact)
+        if n: return n
+        if time.time() > end: return None
+        time.sleep(.6)
+def swipe(up=True): sh("input swipe 540 1750 540 750 350" if up else "input swipe 540 800 540 2000 200"); time.sleep(.7)
+def scroll_to(what, times=9, exact=False):
+    for _ in range(times):
+        n = find(what, exact)
+        if n and n[2][3] < 2060: return n
+        swipe()
+    return find(what, exact)
+def top():
+    for _ in range(4): sh("input swipe 540 700 540 2100 120")
+    time.sleep(.6)
+def tap(what, secs=12, exact=False, scroll=False):
+    n = scroll_to(what, exact=exact) if scroll else see(what, secs, exact)
+    if not n: raise AssertionError(f"“{what}” is not on the screen: {words()[:600]}")
+    l, t, r, b = n[2]; sh(f"input tap {(l + r) // 2} {(t + b) // 2}"); time.sleep(.9)
+def need(what, secs=12, exact=False):
+    if not see(what, secs, exact): raise AssertionError(f"“{what}” is not on the screen: {words()[:600]}")
+def shot(name):
+    global shots
+    with open(f"shots/{shots:02d}-{name}.png", "wb") as f: subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=f, timeout=60)
+    shots += 1
+def back(): sh("input keyevent 4"); time.sleep(.9)
+def home(): sh("input keyevent 3"); time.sleep(1)
+def start(): sh(f"am start -W -n {APP}/.MainActivity"); time.sleep(1.5)
+def fresh(): sh(f"am force-stop {APP}"); start()
+def grant(p, on=True, pkg=FIX): sh(f"pm {'grant' if on else 'revoke'} {pkg} android.permission.{p}")
+def checked(): return adb("logcat", "-d", "-s", "tessera:I", "tessera:E")
+def background():
+    """Asks Android to run the 15-minute check now, and waits until it has."""
+    home(); time.sleep(1); n = checked().count("checked apps="); sh(f"cmd jobscheduler run -f {APP} 1")
+    for _ in range(40):
+        if checked().count("checked apps=") > n: time.sleep(1.5); return
+        time.sleep(1)
+    raise AssertionError("The background check never ran")
+def notices(): return sh("dumpsys notification --noredact")
+def step(name, body):
+    global good
+    t = time.time()
+    try: body(); good += 1; print(f"ok      {name} ({time.time() - t:.0f} s)", flush=True)
+    except Exception as e:
+        bad.append(name); print(f"FAILED  {name}: {type(e).__name__}: {str(e)[:900]}", flush=True)
+        try: shot("failed-" + re.sub(r"\W+", "-", name.lower())[:40])
+        except Exception: pass
+
+# ---- First run ----
+def first_run():
+    sh("logcat -c"); start(); need("See what your apps can reach", 25); shot("welcome"); tap("Get started"); need("Everything stays on this phone"); shot("promise")
+    tap("Allow my app list"); need("Add data use"); shot("usage"); sh(f"appops set {APP} GET_USAGE_STATS allow")
+    tap("Open Android settings"); time.sleep(2.5); shot("android-usage")
+    for _ in range(3):
+        back()
+        if see("Hear about it", 4): break
+    need("Hear about it when something changes"); shot("alerts")
+    if API >= 33: tap("Turn on alerts"); tap("Allow", exact=True)
+    else: tap("Continue")
+    time.sleep(.8); shot("scan"); need("your phone today", 60); shot("baseline"); tap("Open Tessera"); need("Last 7 days", 20); shot("today-daylight")
+def right_count():
+    n = int(re.findall(r"shown=(\d+)", checked())[-1]); tap("Apps", exact=True); need(f"Search {n} apps")
+    mine = {l[8:].strip() for l in sh("pm list packages -3").splitlines() if l.startswith("package:")}
+    assert mine and n >= len(mine), (n, len(mine)); shot("apps-daylight")
+
+# ---- What an app can use ----
+def app_page():
+    tap("Search", exact=False); sh("input text fixture"); time.sleep(1)
+    tap("Tessera fixture"); need("Can use"); shot("app-daylight")
+    w = words()
+    for x in ["Location", "All the time, precise", "Camera", "Microphone", "While in use", "Contacts"]: assert x in w, (x, w[:800])
+    assert "SMS" in w.split("Asked but not allowed")[-1], w[:900]
+def why_sheet(): tap("Camera", exact=True); need("Leave it"); shot("sheet-daylight"); tap("Leave it"); time.sleep(.5)
+def kind():
+    top(); tap("More options"); tap("Set what kind of app"); need("What is Tessera fixture for?"); shot("kinds"); tap("Torch", scroll=True, exact=True); time.sleep(1.5); need("Worth a look"); need("unusual here"); shot("worth-a-look"); back()
+
+# ---- Changes ----
+def alert():
+    grant("READ_SMS"); background(); n = notices(); assert "Tessera fixture can use your SMS" in n, re.findall(r"android.title=.*", n)[:12]
+    sh("cmd statusbar expand-notifications"); time.sleep(2); shot("alert"); tap("Tessera fixture can use your SMS"); need("Can use", 15); need("SMS"); shot("from-alert")
+def nothing_twice():
+    background(); before = checked().splitlines()[-1]; assert "new=0" in before, before
+def timeline():
+    start(); back(); tap("Timeline", exact=True); need("Tessera fixture can use your SMS"); need("Seen "); shot("timeline-daylight")
+def update_and_loss():
+    grant("READ_SMS", False); background(); start(); tap("Timeline", exact=True); need("Tessera fixture lost SMS")
+
+# ---- Review and fix ----
+def review():
+    tap("Today", exact=True); top(); tap("Review"); time.sleep(1)
+    for _ in range(12):
+        if find("Tessera fixture"): break
+        tap("Later", exact=True)
+    need("Tessera fixture"); shot("review-daylight"); w = words(); b = next(x for x in ["Turn off location", "Turn off microphone", "Turn off contacts", "Turn off"] if x in w); tap(b); need("Android will take you there"); shot("fix"); tap("Open settings"); time.sleep(3); shot("android-app-info")
+    # A torch has reason for the camera only, so everything else is switched off, as the person would there.
+    for p in ["ACCESS_BACKGROUND_LOCATION", "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "RECORD_AUDIO", "READ_CONTACTS"]: grant(p, False)
+    for _ in range(3):
+        back()
+        if see("Done", 6): break
+    need("Done"); shot("fixed")
+def review_ends():
+    for _ in range(14):
+        if find("Later", True): tap("Later", exact=True)
+        else: break
+    if find("Done", True): shot("done"); tap("Done", exact=True)
+    need("Last 7 days", 10)
+
+# ---- Data ----
+def data():
+    if API >= 37: grant("ACCESS_LOCAL_NETWORK")
+    sh(f"am start -W -n {FIX}/.DownloadActivity --es id walk --es url http://10.0.2.2:8099/50mb.bin")
+    for _ in range(60):
+        if "walk" in adb("logcat", "-d", "-s", "fixture:I"): break
+        time.sleep(1)
+    sh("dumpsys netstats --poll"); time.sleep(1); fresh(); tap("Data", exact=True); need("By app", 25); shot("data-daylight")
+    scroll_to("Tessera fixture"); n = scroll_to("Tessera fixture"); assert n, words()[:900]
+    m = [float(x) for x in re.findall(r"(\d+(?:\.\d+)?) MB", words())]; assert any(50 <= x <= 56 for x in m), m
+    tap("Tessera fixture"); need("received"); shot("app-data"); back(); top(); tap("30 days"); need("By app", 25); shot("data-month")
+
+# ---- Files, reports ----
+def file_check():
+    adb("push", "fixture/build/outputs/apk/debug/fixture-debug.apk", "/sdcard/Download/fixture.apk"); sh("am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/fixture.apk")
+    fresh(); tap("Check a file before installing", scroll=True); need("Check a file before you install it"); shot("file"); tap("Choose a file"); time.sleep(2.5); shot("picker")
+    if not see("fixture.apk", 5): tap("Show roots"); tap("Downloads")
+    tap("fixture.apk", 15); need("It would be able to ask for", 20); w = words(); shot("file-result")
+    for x in ["Tessera fixture", "Location", "Camera", "Microphone"]: assert x in w, (x, w[:700])
+    swipe(); swipe(); need("It doesn’t prove"); back()
+def save(kind, name):
+    fresh(); tap("Settings"); tap("Save a report", scroll=True); need("You choose where it goes"); shot("report-sheet"); tap(kind, exact=True); time.sleep(2); tap("Save", 15, exact=True) if see("Save", 6, True) else tap("SAVE", exact=True); need("Report saved", 25)
+    sh("sleep 1"); f = [x for x in sh("ls /sdcard/Download /sdcard/Documents 2>/dev/null").splitlines() if x.endswith(name)]; assert f, f
+    for d in ["Download", "Documents"]: adb("pull", f"/sdcard/{d}/{f[0]}", f"shots/report{name}")
+def csv():
+    save("Spreadsheet", ".csv"); t = open("shots/report.csv", encoding="utf-8-sig").read().splitlines(); assert t[0].startswith("App,App ID,Worth a look") and any("tessera.fixture" in x for x in t) and len(t) > 10, t[:2]
+def pdf():
+    save("PDF", ".pdf"); b = open("shots/report.pdf", "rb").read(); assert b[:5] == b"%PDF-" and len(b) > 3000, len(b)
+
+# ---- Rules, settings, widgets ----
+def rule():
+    fresh(); tap("Settings"); tap("Watch rules", scroll=True); tap("New rule"); need("Tell me when"); shot("new-rule"); tap("microphone"); tap("Save rule"); need("Any app gets contacts"); shot("rules")
+    grant("READ_CONTACTS"); background(); n = notices(); assert "any app gets contacts" in n, re.findall(r"android.(?:title|bigText)=.*", n)[:12]
+def pages():
+    fresh(); tap("High-power access", scroll=True); need("Sees what you type"); shot("power"); back(); tap("Phone settings", scroll=True); need("USB debugging is on"); shot("health"); back(); tap("unused app", scroll=True); shot("unused"); back()
+    top(); tap("Settings"); tap("Your week in apps", scroll=True); need("Save a report"); shot("weekly"); back(); tap("How often Tessera checks", scroll=True); shot("checks"); back(); tap("Trusted apps", scroll=True); need("Trusted apps"); shot("trusted")
+def looks(name):
+    fresh(); tap("Settings"); need("Design"); tap(name, exact=True) if find(name, True) else tap(name); time.sleep(1.2); shot(f"settings-{name}"); back(); shot(f"today-{name}")
+    n = nodes(); tap("Apps", exact=True); shot(f"apps-{name}"); tap("Tessera fixture", scroll=True); shot(f"app-{name}"); back(); tap("Data", exact=True); need("By app", 20); shot(f"data-{name}"); tap("Timeline", exact=True); shot(f"timeline-{name}"); tap("Today", exact=True); top()
+def access_page(name): tap("Camera, ") if find("Camera, ") else tap("Camera"); need("use your camera"); shot(f"access-{name}"); back()
+def widget():
+    fresh(); tap("Settings"); tap("How often Tessera checks", scroll=True); tap("Add the widget"); time.sleep(3); shot("widget-ask")
+    b = next((x for x in ["Add automatically", "Add to home screen", "Add to Home screen", "ADD AUTOMATICALLY", "Add"] if find(x, True)), None); assert b, words()[:500]
+    tap(b, exact=True); time.sleep(2); home(); time.sleep(2); background(); home(); time.sleep(1.5); assert "Tessera. " in words(), words()[:600]; shot("widget-home")
+    tap("Tessera. "); need("Last 7 days", 15)
+def dark(): sh("cmd uimode night yes"); time.sleep(1); fresh(); shot("dark-today"); tap("Data", exact=True); need("By app", 20); shot("dark-data"); sh("cmd uimode night no")
+def big_text():
+    sh("settings put system font_scale 1.5"); fresh(); need("Tessera"); shot("big-today"); scroll_to("Phone settings"); shot("big-today-2"); tap("Apps", exact=True); shot("big-apps"); sh("settings put system font_scale 1.0")
+def turned():
+    sh("settings put system accelerometer_rotation 0; settings put system user_rotation 1"); time.sleep(1); fresh(); need("Tessera"); shot("sideways"); tap("Apps", exact=True); sh("settings put system user_rotation 0"); time.sleep(2); need("Search"); shot("turned-back")
+def wipe():
+    fresh(); tap("Settings"); tap("Delete history", scroll=True, exact=True); need("Delete your history?"); shot("wipe"); n = [x for x in nodes() if "Delete history" in x[0]]; l, t, r, b = max(n, key=lambda x: x[2][3])[2]; sh(f"input tap {(l + r) // 2} {(t + b) // 2}"); need("History deleted", 20); back(); tap("Timeline", exact=True); need("Your history starts now"); shot("empty-timeline")
+def removed():
+    sh(f"pm uninstall {FIX}"); background(); start(); tap("Timeline", exact=True); need("Tessera fixture removed"); shot("removed")
+def no_crash():
+    log = adb("logcat", "-d", "-b", "crash"); ours = [l for l in log.splitlines() if "tessera.app" in l]; assert not ours, ours[:12]
+    err = [l for l in checked().splitlines() if " E " in l or "failed" in l]; assert not err, err[:8]
+
+for p in ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION", "CAMERA", "RECORD_AUDIO", "READ_CONTACTS"]: grant(p)
+step("First run, from welcome to Today", first_run)
+step("The number of apps is right", right_count)
+step("An app's page shows its real access", app_page)
+step("Tapping access explains it", why_sheet)
+step("Saying what an app is for finds the unusual access", kind)
+step("New access brings an alert that opens the app", alert)
+step("Nothing is told twice", nothing_twice)
+step("The timeline shows the change", timeline)
+step("Losing access is seen too", update_and_loss)
+step("Review leads to the fix and notices that it worked", review)
+step("Review can be finished", review_ends)
+step("Data shows a download of a known size", data)
+step("A file is checked before installing", file_check)
+step("The spreadsheet is saved", csv)
+step("The PDF is saved", pdf)
+step("A watch rule comes true", rule)
+step("Other pages open", pages)
+for d in ["Grid", "Mosaic", "Daylight"]:
+    step(f"Design: {d}", lambda d=d: looks(d)); step(f"One kind of access in {d}", lambda d=d: access_page(d))
+    if d == "Grid": step("The widget works on the home screen", widget)
+    if d == "Mosaic": step("Dark theme", dark)
+step("Large text", big_text)
+step("Turning the phone", turned)
+step("Removing an app is seen", removed)
+step("Deleting history starts over", wipe)
+step("No crash and no failed read", no_crash)
+print(f"{good} worked, {len(bad)} failed on API {API}"); print("\n".join(l for l in checked().splitlines() if "checked apps" in l)[-900:])
+sys.exit(bool(bad))

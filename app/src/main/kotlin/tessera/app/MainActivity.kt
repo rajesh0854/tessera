@@ -1,0 +1,108 @@
+package tessera.app
+
+import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import android.util.LruCache
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.IntentCompat
+import androidx.core.graphics.drawable.toBitmap
+import androidx.core.view.WindowCompat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import tessera.ui.Bars
+import tessera.ui.Icons
+import tessera.ui.Page
+import tessera.ui.TesseraApp
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+class MainActivity : ComponentActivity() {
+    private val icons = AppIcons()
+    private val notify = registerForActivityResult(ActivityResultContracts.RequestPermission()) { yes ->
+        graph.refresh()
+        // Android stops asking after two refusals. Its settings page is the only way left, so open that.
+        if (!yes && Build.VERSION.SDK_INT >= 33 && asked && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) graph.session.message = "Android won’t ask again. You can turn alerts on in its settings."
+        asked = true
+    }
+    private var asked = false
+    private val file = registerForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(graph::checkFile) }
+    private val pdf = registerForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { it?.let { u -> graph.writeReport(u, true) } }
+    private val csv = registerForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { it?.let { u -> graph.writeReport(u, false) } }
+
+    override fun onCreate(state: Bundle?) {
+        super.onCreate(state); enableEdgeToEdge()
+        if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
+        graph.window = this; if (state == null) follow(intent)
+        setContent {
+            val g = graph; val s = g.session; val config = LocalConfiguration.current; val context = LocalContext.current
+            val still = remember { Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+            val look = remember(s.prefs, config) { g.look(s.prefs, context, s.prefs.calm || still) }
+            BackHandler(g.nav.canGoBack) { g.nav.pop() }
+            val light = !(g.nav.darkTop ?: look.dark); LaunchedEffect(light, look.dark) { WindowCompat.getInsetsController(window, window.decorView).run { isAppearanceLightStatusBars = light; isAppearanceLightNavigationBars = !look.dark } }
+            LaunchedEffect(Unit) { while (true) { delay(20_000); s.now = System.currentTimeMillis() } }
+            val bars = WindowInsets.systemBars.union(WindowInsets.displayCutout).asPaddingValues()
+            TesseraApp(s, g.nav, look, Bars(bars.calculateTopPadding(), bars.calculateBottomPadding()), icons)
+        }
+    }
+
+    override fun onStart() { super.onStart(); graph.window = this; graph.visible = true }
+    override fun onResume() { super.onResume(); graph.refresh() }
+    override fun onStop() { super.onStop(); graph.visible = false }
+    override fun onDestroy() { if (graph.window === this) graph.window = null; super.onDestroy() }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); follow(intent) }
+
+    /** Alerts and widgets say where to go, and another app can share a file here. */
+    private fun follow(i: Intent) {
+        if (i.action == Intent.ACTION_SEND) { IntentCompat.getParcelableExtra(i, Intent.EXTRA_STREAM, Uri::class.java)?.let(graph::checkFile); return }
+        val nav = graph.nav; if (!graph.session.prefs.started) return
+        when (i.getStringExtra(GO)) {
+            "app" -> { nav.start(Page.Main()); nav.go(Page.OneApp(i.getStringExtra(PKG)!!)) }
+            "new" -> { nav.start(Page.Main()); nav.go(Page.NewApp(i.getStringExtra(PKG)!!)) }
+            "week" -> { nav.start(Page.Main()); nav.go(Page.Weekly) }
+            "home" -> nav.start(Page.Main())
+        }
+    }
+
+    fun askForNotifications() { if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED && !(asked && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS))) notify.launch(Manifest.permission.POST_NOTIFICATIONS) else Places.open(this, tessera.ui.Place.OWN_NOTIFICATIONS, "") }
+    // Phones disagree about the type of an app file, so every file can be picked and the reader says when it isn't one.
+    fun pickFile() = safely { file.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream", "application/zip")) }
+    fun saveReport(asPdf: Boolean) = safely { val name = "Tessera report ${SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date())}"; if (asPdf) pdf.launch("$name.pdf") else csv.launch("$name.csv") }
+    private fun safely(body: () -> Unit) { try { body() } catch (_: ActivityNotFoundException) { graph.session.message = "This phone has no app for files" } }
+
+    companion object { const val GO = "go"; const val PKG = "pkg" }
+}
+
+/** App icons, read once each away from the main thread and dropped when memory is short. */
+class AppIcons : Icons {
+    private val cache = object : LruCache<String, ImageBitmap>(28 * 1024 * 1024) { override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4 }
+    @Composable override fun of(pkg: String): ImageBitmap? {
+        val context = LocalContext.current; val side = (72 * context.resources.displayMetrics.density).toInt()
+        val b by produceState(cache.get(pkg), pkg) { if (value == null) value = withContext(Dispatchers.IO) { runCatching { context.packageManager.getApplicationIcon(pkg).toBitmap(side, side).asImageBitmap() }.getOrNull()?.also { cache.put(pkg, it) } } }
+        return b
+    }
+}

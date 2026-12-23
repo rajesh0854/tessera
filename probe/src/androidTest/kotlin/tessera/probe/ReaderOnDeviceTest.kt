@@ -111,6 +111,23 @@ class ReaderOnDeviceTest {
         assertTrue("Android counted $counted for a file of 50000000 bytes", counted in 50_000_000L..54_000_000L)
     }
 
+    @Test fun openingAnAppGivesItADate() {
+        shell("appops set ${context.packageName} GET_USAGE_STATS allow")
+        val from = System.currentTimeMillis()
+        shell("am start -W -n $app/.DownloadActivity --es id none --es url http://10.0.2.2:8099/none")
+        var at: Long? = null
+        for (i in 1..20) { at = reader.lastOpened()!![app]; if (at != null && at >= from - 2_000) break; Thread.sleep(1_000) }
+        assertTrue("Opened at $from, read as $at", at != null && at in from - 2_000..System.currentTimeMillis() + 2_000)
+    }
+
+    @Test fun anAppFileIsReadWithoutInstallingIt() {
+        val file = context.packageManager.getApplicationInfo(app, 0).sourceDir
+        val a = reader.archive(file)!!
+        assertEquals(app, a.pkg); assertEquals("Tessera fixture", a.label)
+        assertTrue("android.permission.CAMERA" in a.requested && "android.permission.READ_SMS" in a.requested)
+        assertNull(reader.archive(java.io.File(context.cacheDir, "no.apk").apply { writeText("not an app") }.path))
+    }
+
     @Test fun theListIsTheListAndroidHas() {
         val android = shell("pm list packages --user 0").lines().filter { it.startsWith("package:") }.map { it.removePrefix("package:").trim() }.toSet()
         assertEquals(android, reader.snapshot().apps.filterValues { !it.archived }.keys)

@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Tessera</string>
+    <string name="check_file">Check this app file</string>
+    <string name="widget_wide">Worth a look, with access and data</string>
+    <string name="widget_small">Worth a look</string>
+    <string name="widget_text">How many apps are worth a look, in the design you chose</string>
+</resources>

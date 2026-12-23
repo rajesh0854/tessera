@@ -1,0 +1,10 @@
+<resources>
+    <color name="ground">#F3F5F6</color>
+    <color name="icon_ground">#0B4047</color>
+    <style name="Tessera" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/ground</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+</resources>
