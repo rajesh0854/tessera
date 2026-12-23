@@ -6,7 +6,9 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.Settings
+import android.util.Log
 import android.util.LruCache
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -44,13 +46,12 @@ import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     private val icons = AppIcons()
+    private var askedAt = 0L
     private val notify = registerForActivityResult(ActivityResultContracts.RequestPermission()) { yes ->
-        graph.refresh()
-        // Android stops asking after two refusals. Its settings page is the only way left, so open that.
-        if (!yes && Build.VERSION.SDK_INT >= 33 && asked && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) graph.session.message = "Android won’t ask again. You can turn alerts on in its settings."
-        asked = true
+        val took = SystemClock.elapsedRealtime() - askedAt; Log.i(Graph.TAG, "alerts allowed=$yes after ms=$took"); graph.refresh()
+        // A "no" faster than anyone can tap means Android didn't ask: it stops after two refusals. Its settings page is the only way left.
+        if (!yes && took < 600) { graph.session.message = "Android didn’t ask, so its settings opened instead."; Places.open(this, tessera.ui.Place.OWN_NOTIFICATIONS, "") }
     }
-    private var asked = false
     private val file = registerForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(graph::checkFile) }
     private val pdf = registerForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { it?.let { u -> graph.writeReport(u, true) } }
     private val csv = registerForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { it?.let { u -> graph.writeReport(u, false) } }
@@ -89,7 +90,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    fun askForNotifications() { if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED && !(asked && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS))) notify.launch(Manifest.permission.POST_NOTIFICATIONS) else Places.open(this, tessera.ui.Place.OWN_NOTIFICATIONS, "") }
+    fun askForNotifications() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) { askedAt = SystemClock.elapsedRealtime(); notify.launch(Manifest.permission.POST_NOTIFICATIONS) }
+        else Places.open(this, tessera.ui.Place.OWN_NOTIFICATIONS, "")
+    }
     // Phones disagree about the type of an app file, so every file can be picked and the reader says when it isn't one.
     fun pickFile() = safely { file.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream", "application/zip")) }
     fun saveReport(asPdf: Boolean) = safely { val name = "Tessera report ${SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date())}"; if (asPdf) pdf.launch("$name.pdf") else csv.launch("$name.csv") }

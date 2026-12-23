@@ -91,7 +91,11 @@ def first_run():
         back()
         if see("Hear about it", 4): break
     need("Hear about it when something changes"); shot("alerts")
-    if API >= 33: tap("Turn on alerts"); tap("Allow", exact=True)
+    if API >= 33:
+        tap("Turn on alerts")
+        # A slow virtual phone can lose a tap. A person would press again, and so does this.
+        if not see("Allow", 8, True): print("note    Android's question didn't come on the first press", flush=True); [back() for _ in range(2) if not find("Turn on alerts")]; tap("Turn on alerts")
+        tap("Allow", exact=True)
     else: tap("Continue")
     time.sleep(.8); shot("scan"); need("your phone today", 60); shot("baseline"); tap("Open Tessera"); need("Last 7 days", 20); shot("today-daylight")
 def right_count():
@@ -222,11 +226,21 @@ def sunday():
     d = time.gmtime(day); sh(f"date -u {time.strftime('%m%d', d)}1130{time.strftime('%Y', d)}.00"); assert "Sun" in sh("date"), sh("date")
     background(); n = notices(); assert "Your week in apps" in n and "app" in n, re.findall(r"android.title=.*", n)[:12]
     sh("cmd notification cancel_all 2>/dev/null; true"); background(); assert notices().count("title=String (Your week in apps)") <= 1
+def alerts_refused():
+    """Android stops asking after two refusals. The button must still lead to the place where alerts go on."""
+    p = f"{APP} android.permission.POST_NOTIFICATIONS"; sh(f"pm revoke {p}; pm set-permission-flags {p} user-set user-fixed"); fresh(); tap("Settings"); tap("Turn on alerts", scroll=True); time.sleep(3); shot("alerts-refused")
+    assert any("settings" in (n[3] or "") for n in nodes()), words()[:400]
+    sh(f"pm clear-permission-flags {p} user-set user-fixed; pm grant {p}"); home()
 def no_crash():
     log = adb("logcat", "-d", "-b", "crash"); ours = [l for l in log.splitlines() if "tessera.app" in l]; assert not ours, ours[:12]
     err = [l for l in checked().splitlines() if " E " in l or "failed" in l]; assert not err, err[:8]
 
 for p in ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION", "CAMERA", "RECORD_AUDIO", "READ_CONTACTS"]: grant(p)
+# The phone's own home screen can still be starting, and hang. That is waited out before the app is judged.
+time.sleep(12)
+for _ in range(6):
+    if not find("isn't responding"): break
+    print("note    The virtual phone itself wasn't ready", flush=True); tap("Wait", exact=True); time.sleep(12)
 step("First run, from welcome to Today", first_run)
 step("The number of apps is right", right_count)
 step("An app's page shows its real access", app_page)
@@ -254,6 +268,7 @@ step("Turning the phone", turned)
 step("Removing an app is seen", removed)
 step("Deleting history starts over", wipe)
 step("The Sunday summary comes", sunday)
+if API >= 33: step("Alerts refused for good still lead to Android's settings", alerts_refused)
 step("No crash and no failed read", no_crash)
-print(f"{good} worked, {len(bad)} failed on API {API}"); print("\n".join(l for l in checked().splitlines() if "checked apps" in l)[-900:])
+print(f"{good} worked, {len(bad)} failed on API {API}"); print("\n".join(l for l in checked().splitlines() if "checked apps" in l)[-900:]); print("\n".join(l for l in checked().splitlines() if "alerts allowed" in l))
 sys.exit(bool(bad))

@@ -1,6 +1,6 @@
 # Tessera
 
-An Android app that shows what installed apps can reach, how much data they use and what changed. "Tessera" is a placeholder name.
+An Android app that shows what installed apps can reach, how much data they use and what changed.
 
 It has no internet permission, changes nothing on the phone by itself, and keeps its history on the phone only. People pick one of three designs in Settings: Daylight, Grid or Mosaic.
 
