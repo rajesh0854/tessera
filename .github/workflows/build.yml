@@ -124,6 +124,7 @@ jobs:
       - uses: actions/download-artifact@v7
         with: { pattern: walk-*, path: pictures }
       - run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y imagemagick > /dev/null
           find pictures -name "*.png" -print0 | xargs -0 -P4 -I{} sh -c 'convert "{}" -resize 540x -quality 85 "$(dirname "{}")/$(basename "{}" .png).jpg" && rm "{}"'
           git config user.name "Claude"; git config user.email "noreply@anthropic.com"
           git checkout --orphan pictures && git rm -rfq --cached . && git add -f pictures && git commit -qm "Screens from ${GITHUB_SHA::7}" && git push -f origin pictures

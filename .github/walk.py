@@ -64,7 +64,7 @@ def home(): sh("input keyevent 3"); time.sleep(1)
 def start(): sh(f"am start -W -n {APP}/.MainActivity"); time.sleep(1.5)
 def fresh(): sh(f"am force-stop {APP}"); start()
 def grant(p, on=True, pkg=FIX): sh(f"pm {'grant' if on else 'revoke'} {pkg} android.permission.{p}")
-def checked(): return adb("logcat", "-d", "-s", "tessera:I", "tessera:E")
+def checked(): return adb("logcat", "-d", "-s", "tessera:I")
 def background():
     """Asks Android to run the 15-minute check now, and waits until it has."""
     home(); time.sleep(1); n = checked().count("checked apps="); sh(f"cmd jobscheduler run -f {APP} 1")
@@ -151,7 +151,7 @@ def data():
     sh("dumpsys netstats --poll"); time.sleep(1); fresh(); tap("Data", exact=True); need("By app", 25); shot("data-daylight")
     scroll_to("Tessera fixture"); n = scroll_to("Tessera fixture"); assert n, words()[:900]
     m = [float(x) for x in re.findall(r"(\d+(?:\.\d+)?) MB", words())]; assert any(50 <= x <= 56 for x in m), m
-    tap("Tessera fixture"); need("received"); shot("app-data"); back(); top(); tap("30 days"); need("By app", 25); shot("data-month")
+    tap("Tessera fixture"); assert scroll_to("received"), words()[:600]; shot("app-data"); back(); top(); tap("30 days"); need("By app", 25); shot("data-month")
 
 # ---- Files, reports ----
 def file_check():
