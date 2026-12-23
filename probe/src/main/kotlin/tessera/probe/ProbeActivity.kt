@@ -51,6 +51,7 @@ class ProbeActivity : Activity() {
             insets
         }
         setContentView(scroll)
+        if (state == null && intent.getBooleanExtra("run", false)) runAll()
     }
 
     override fun onResume() { super.onResume(); refresh() }

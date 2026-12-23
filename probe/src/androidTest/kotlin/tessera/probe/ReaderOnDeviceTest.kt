@@ -80,6 +80,26 @@ class ReaderOnDeviceTest {
         assertNotNull(reader.lastOpened()); assertNotNull(reader.data(0, System.currentTimeMillis()))
     }
 
+    /** Android's shell downloads a file of a known size from the computer that runs this phone. */
+    @Test fun aKnownDownloadIsCounted() {
+        shell("appops set ${context.packageName} GET_USAGE_STATS allow")
+        val shellUid = 2000
+        fun received(): Long {
+            shell("dumpsys netstats --poll")
+            val now = System.currentTimeMillis()
+            return reader.data(now - 6 * 3_600_000L, now + 6 * 3_600_000L)!!.filter { it.uid == shellUid }.sumOf { it.received }
+        }
+        val before = received()
+        val got = shell("curl -s -o /dev/null -w %{size_download} http://10.0.2.2:8099/50mb.bin").trim().toLongOrNull()
+        assertEquals("The download itself must work", 50_000_000L, got)
+        var counted = 0L
+        for (i in 1..20) { counted = received() - before; if (counted >= 50_000_000) break; Thread.sleep(1_000) }
+        // Android counts whole packets, so a little more than the file is right. Less than the file never is.
+        val extra = (counted - 50_000_000) / 500_000.0
+        android.util.Log.i("probe", "counted $counted of 50000000, $extra percent more")
+        assertTrue("Android counted $counted for 50000000 bytes", extra in 0.0..8.0)
+    }
+
     @Test fun theListIsTheListAndroidHas() {
         val android = shell("pm list packages --user 0").lines().filter { it.startsWith("package:") }.map { it.removePrefix("package:").trim() }.toSet()
         assertEquals(android, reader.snapshot().apps.filterValues { !it.archived }.keys)
