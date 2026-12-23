@@ -162,11 +162,12 @@ val ROWS: List<Access?> = listOf(Access.LOCATION, Access.CAMERA, Access.MICROPHO
             }
             if (labels) {
                 // Touch areas lie over the picture: a row opens its kind of access, a sideways drag reads one app at a time.
-                Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(0.dp)) { for (r in ROWS) { val n = if (r == null) phone.shown.count { it.powers.isNotEmpty() } else phone.holding(r).size
+                // The drag sits around the rows and not above them, because a layer above would keep every tap for itself.
+                Column(Modifier.fillMaxWidth().pointerInput(cols) {
+                    val left = 84.dp.toPx(); val wide = size.width - left - 36.dp.toPx()
+                    fun col(x: Float) = ((x - left) / wide * count).toInt().coerceIn(0, count - 1).takeIf { it < cols.apps.size }
+                    detectHorizontalDragGestures(onDragStart = { at = col(it.x) }) { p, _ -> p.consume(); at = col(p.position.x) } }, Arrangement.spacedBy(0.dp)) { for (r in ROWS) { val n = if (r == null) phone.shown.count { it.powers.isNotEmpty() } else phone.holding(r).size
                     Box(Modifier.fillMaxWidth().height(rowHeight + 4.dp).clickable(remember { MutableInteractionSource() }, null, role = Role.Button) { onRow(r) }.semantics { contentDescription = "${if (r == null) "High power" else Words.of(r).name}, ${Words.plural(n, "app")}" }) } }
-                Box(Modifier.fillMaxWidth().height((rowHeight + 4.dp) * ROWS.size).padding(start = 84.dp, end = 36.dp).pointerInput(cols) {
-                    fun col(x: Float) = (x / size.width * count).toInt().coerceIn(0, count - 1).takeIf { it < cols.apps.size }
-                    detectHorizontalDragGestures(onDragStart = { at = col(it.x) }) { p, _ -> p.consume(); at = col(p.position.x) } })
             }
         }
         if (onApp != null) { val a = at?.let { cols.apps.getOrNull(it) }

@@ -186,11 +186,19 @@ def looks(name):
     fresh(); tap("Settings"); need("Design"); tap(name, exact=True); time.sleep(1.2); shot(f"settings-{name}"); back(); shot(f"today-{name}")
     n = nodes(); tap("Apps", exact=True); shot(f"apps-{name}"); tap("Tessera fixture", scroll=True); shot(f"app-{name}"); back(); tap("Data", exact=True); need("By app", 20); shot(f"data-{name}"); tap("Timeline", exact=True); shot(f"timeline-{name}"); tap("Today", exact=True); top()
 def access_page(name): tap("Camera, ") if find("Camera, ") else tap("Camera"); need("use your camera"); shot(f"access-{name}"); back()
+def chart_drag():
+    fresh(); b = find("Camera, ")[2]; y = (b[1] + b[3]) // 2; x = b[0] + (b[2] - b[0]) * 0.3
+    sh(f"input swipe {int(x)} {y} {int(x) + 60} {y} 600"); need(" of 8"); shot("grid-drag"); tap(" of 8"); need("Can use")
 def widget():
     fresh(); tap("Settings"); tap("How often Tessera checks", scroll=True); tap("Add the widget"); time.sleep(3); shot("widget-ask")
     b = next((x for x in ["Add automatically", "Add to home screen", "Add to Home screen", "ADD AUTOMATICALLY", "Add"] if find(x, True)), None); assert b, words()[:500]
-    tap(b, exact=True); time.sleep(2); home(); time.sleep(2); background(); home(); time.sleep(1.5); assert "Tessera. " in words(), words()[:600]; shot("widget-home")
-    tap("Tessera. "); need("Last 7 days", 15)
+    tap(b, exact=True); time.sleep(2); home(); time.sleep(2); background(); home(); time.sleep(1.5)
+    # Android's own home screen puts a new widget on the second page, even when the first has room.
+    for _ in range(3):
+        if "Tessera. " in words(): break
+        sh("input swipe 900 1000 120 1000 200"); time.sleep(1.5)
+    assert "Tessera. " in words(), words()[:600] + " || " + "; ".join(l.strip() for l in sh("dumpsys appwidget").splitlines() if "tessera" in l)[:900]; shot("widget-home")
+    tap("Tessera. "); need("Last 7 days", 15); home()
 def dark(): sh("cmd uimode night yes"); time.sleep(1); fresh(); shot("dark-today"); tap("Data", exact=True); need("By app", 20); shot("dark-data"); sh("cmd uimode night no")
 def big_text():
     sh("settings put system font_scale 1.5"); fresh(); need("Tessera"); shot("big-today"); scroll_to("Phone settings"); shot("big-today-2"); tap("Apps", exact=True); shot("big-apps"); sh("settings put system font_scale 1.0")
@@ -232,7 +240,7 @@ step("Keep it works from the alert", keep_from_alert)
 step("Other pages open", pages)
 for d in ["Grid", "Mosaic", "Daylight"]:
     step(f"Design: {d}", lambda d=d: looks(d)); step(f"One kind of access in {d}", lambda d=d: access_page(d))
-    if d == "Grid": step("The widget works on the home screen", widget)
+    if d == "Grid": step("Dragging across Grid's chart names an app", chart_drag); step("The widget works on the home screen", widget)
     if d == "Mosaic": step("Dark theme", dark)
 step("Large text", big_text)
 step("Turning the phone", turned)
