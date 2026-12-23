@@ -48,26 +48,34 @@ class FindingsTest {
         assertEquals(emptyList(), reasons(app(Access.CONTACTS to on), facts().copy(history = again)))
     }
 
-    @Test fun `unused needs usage access, 30 full days and real activity`() {
-        val a = app(Access.LOCATION to always); val f = facts(Kind.MAPS)
+    @Test fun `unused needs a date, 30 full days and real activity`() {
+        val a = app(Access.LOCATION to always); val f = facts(Kind.MAPS); val old = f.copy(lastOpened = mapOf("a" to now - 30 * DAY))
         assertEquals(emptyList(), reasons(a, f))
         assertEquals(emptyList(), reasons(a, f.copy(lastOpened = mapOf("a" to now - 30 * DAY + 1))))
-        assertEquals(listOf(Reason.UNUSED_STILL_ACTIVE to null), reasons(a, f.copy(lastOpened = mapOf("a" to now - 30 * DAY))))
-        assertEquals(emptyList(), reasons(a.copy(installedAt = now - DAY), f.copy(lastOpened = emptyMap())))
-        val b = app(); val old = f.copy(lastOpened = emptyMap())
+        assertEquals(listOf(Reason.UNUSED_STILL_ACTIVE to null), reasons(a, old))
+        assertEquals(emptyList(), reasons(a, f.copy(lastOpened = emptyMap())), "no record is not proof")
+        assertEquals(emptyList(), reasons(a.copy(installedAt = now - DAY), old))
+        val b = app()
         assertEquals(emptyList(), reasons(b, old))
         assertEquals(emptyList(), reasons(b, old.copy(week = mapOf("a" to DataUse(wifiReceived = 9 * MB)))))
-        assertEquals(1, reasons(b, old.copy(week = mapOf("a" to DataUse(wifiReceived = 9 * MB, offScreen = MB)))).size)
+        assertEquals(1, reasons(b, old.copy(week = mapOf("a" to DataUse(wifiReceived = 9 * MB, offScreenReceived = MB)))).size)
         assertEquals(emptyList(), reasons(a.copy(powers = setOf(Power.KEYBOARD)), old))
     }
 
+    private fun off(sent: Long, received: Long = 0) = DataUse(wifiSent = sent, wifiReceived = received, offScreenSent = sent, offScreenReceived = received)
+
     @Test fun `sending much is ordinary for backup and photos`() {
-        val f = facts(Kind.TORCH).copy(week = mapOf("a" to DataUse(mobileSent = 90 * MB, wifiReceived = 30 * MB)))
+        val f = facts(Kind.TORCH).copy(week = mapOf("a" to off(90 * MB, 30 * MB)))
         assertEquals(listOf(Reason.SENDS_MUCH to null), reasons(app(), f))
         assertEquals(emptyList(), reasons(app(), f.copy(kinds = mapOf("a" to Kind.BACKUP))))
         assertEquals(emptyList(), reasons(app(), f.copy(kinds = emptyMap())))
-        assertEquals(emptyList(), reasons(app(), f.copy(week = mapOf("a" to DataUse(wifiSent = 49 * MB)))))
-        assertEquals(emptyList(), reasons(app(), f.copy(week = mapOf("a" to DataUse(wifiSent = 90 * MB, wifiReceived = 31 * MB)))))
+        assertEquals(emptyList(), reasons(app(), f.copy(week = mapOf("a" to off(49 * MB)))))
+        assertEquals(emptyList(), reasons(app(), f.copy(week = mapOf("a" to off(90 * MB, 31 * MB)))))
+    }
+
+    @Test fun `a large transfer that the person watches is not a warning`() {
+        val f = facts(Kind.TORCH).copy(week = mapOf("a" to DataUse(wifiSent = 20_000 * MB, wifiReceived = 500 * MB, offScreenSent = MB)))
+        assertEquals(emptyList(), reasons(app(), f))
     }
 
     @Test fun `keep it stays quiet until something new`() {
@@ -77,7 +85,7 @@ class FindingsTest {
         assertEquals(1, reasons(a.copy(access = mapOf(Access.LOCATION to always)), kept).size)
         assertEquals(2, reasons(a.copy(access = a.access + (Access.SMS to on)), kept).size)
         assertEquals(emptyList(), reasons(a.copy(access = a.access + (Access.SMS to Grant.Off)), kept))
-        assertEquals(listOf(Reason.SENDS_MUCH to null), reasons(a, kept.copy(week = mapOf("a" to DataUse(wifiSent = 90 * MB)))))
+        assertEquals(listOf(Reason.SENDS_MUCH to null), reasons(a, kept.copy(week = mapOf("a" to off(90 * MB)))))
     }
 
     @Test fun `apps that are off, archived or part of the phone are left alone`() {
@@ -93,7 +101,8 @@ class FindingsTest {
         assertTrue(rule(WatchRule.Who.ANY_APP).matches(gain, a, null)); assertFalse(rule(WatchRule.Who.ANY_APP).matches(loss, a, null))
         assertTrue(rule(WatchRule.Who.ANY_APP, false).matches(loss, a, null))
         assertFalse(rule(WatchRule.Who.NEW_APP).matches(gain, a, null)); assertTrue(rule(WatchRule.Who.NEW_APP).matches(gain.copy(at = 6 * DAY), a, null))
-        assertFalse(rule(WatchRule.Who.UNUSED_APP).matches(gain, a, null)); assertTrue(rule(WatchRule.Who.UNUSED_APP).matches(gain.copy(at = 30 * DAY), a, emptyMap()))
+        assertFalse(rule(WatchRule.Who.UNUSED_APP).matches(gain, a, null)); assertTrue(rule(WatchRule.Who.UNUSED_APP).matches(gain.copy(at = 30 * DAY + 1), a, mapOf("a" to 1L)))
+        assertFalse(rule(WatchRule.Who.UNUSED_APP).matches(gain.copy(at = 30 * DAY), a, emptyMap()))
         assertTrue(rule(WatchRule.Who.NEW_APP).matches(Event(What.INSTALLED, "a", "A", 0, true), a, null))
         assertFalse(WatchRule(WatchRule.Who.ANY_APP, true, Access.CAMERA).matches(gain, a, null))
     }

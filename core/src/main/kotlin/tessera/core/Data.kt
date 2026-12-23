@@ -5,9 +5,12 @@ data class DataRow(val uid: Int, val mobile: Boolean, val onScreen: Boolean, val
 
 data class DataUse(
     val wifiReceived: Long = 0, val wifiSent: Long = 0, val mobileReceived: Long = 0, val mobileSent: Long = 0,
-    /** The part of the total used while the app was not on screen. */
-    val offScreen: Long = 0,
+    /** The part used while the app was not on screen. */
+    val offScreenReceived: Long = 0, val offScreenSent: Long = 0,
 ) {
+    val offScreen get() = offScreenReceived + offScreenSent
+    val wifi get() = wifiReceived + wifiSent
+    val mobile get() = mobileReceived + mobileSent
     val received get() = wifiReceived + mobileReceived
     val sent get() = wifiSent + mobileSent
     val total get() = received + sent
@@ -17,7 +20,8 @@ data class DataUse(
         wifiSent = wifiSent + if (r.mobile) 0 else r.sent,
         mobileReceived = mobileReceived + if (r.mobile) r.received else 0,
         mobileSent = mobileSent + if (r.mobile) r.sent else 0,
-        offScreen = offScreen + if (r.onScreen) 0 else r.received + r.sent,
+        offScreenReceived = offScreenReceived + if (r.onScreen) 0 else r.received,
+        offScreenSent = offScreenSent + if (r.onScreen) 0 else r.sent,
     )
 }
 
@@ -25,6 +29,9 @@ data class DataUse(
 data class DataEntry(val uid: Int, val pkgs: List<String>, val use: DataUse)
 
 object DataTotals {
+    /** One app's own use, for apps that share their ID with no other. */
+    fun byApp(entries: List<DataEntry>): Map<String, DataUse> = entries.filter { it.pkgs.size == 1 }.associate { it.pkgs[0] to it.use }
+
     /** The ID Android uses for apps that have been removed since. */
     const val REMOVED_APPS = -4
     /** The ID Android uses for data shared with other devices over a hotspot. */

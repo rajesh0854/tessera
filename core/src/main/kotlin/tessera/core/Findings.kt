@@ -23,7 +23,11 @@ object Findings {
     const val DAY = 86_400_000L
     const val UNUSED_DAYS = 30
     const val MB = 1_000_000L
-    /** "Far more sent than received": at least this much in a week, and at least three times what came in. */
+    /**
+     * "Far more sent than received, while not in use": at least this much in a week, and at least three times what came
+     * in. Only off-screen data counts. Someone who copies a film to their TV or car sends a lot too, but sees it happen,
+     * and Android's counters can't tell a home network from the internet.
+     */
     const val SENT_FLOOR = 50 * MB
     const val SENT_RATIO = 3
 
@@ -41,7 +45,7 @@ object Findings {
                 if (app.grant(Access.LOCATION).level == Level.ALL_THE_TIME && kind.expects(Access.LOCATION) && !kind.alwaysLocation)
                     out += Finding(app.pkg, Reason.ALL_THE_TIME_UNUSUAL, Access.LOCATION)
                 val use = facts.week?.get(app.pkg)
-                if (use != null && !kind.sendsMuch && use.sent >= SENT_FLOOR && use.sent >= SENT_RATIO * use.received)
+                if (use != null && !kind.sendsMuch && use.offScreenSent >= SENT_FLOOR && use.offScreenSent >= SENT_RATIO * use.offScreenReceived)
                     out += Finding(app.pkg, Reason.SENDS_MUCH)
             }
             if (unusedButActive(app, facts)) out += Finding(app.pkg, Reason.UNUSED_STILL_ACTIVE)
@@ -60,12 +64,18 @@ object Findings {
         return mine.drop(start + 1).filter { it.isNewRequest && it.withUpdate }.mapNotNull { it.access }.distinct().filter { app.grant(it).isOn }
     }
 
+    /**
+     * True only with a date to show for it. Android forgets, so no record of an app being opened is not proof that
+     * it wasn't: on one tested phone most apps had none.
+     */
+    fun isUnused(app: App, lastOpened: Map<String, Long>?, now: Long): Boolean {
+        val at = lastOpened?.get(app.pkg) ?: return false
+        return now - maxOf(at, app.installedAt) >= UNUSED_DAYS * DAY
+    }
+
     private fun unusedButActive(app: App, facts: Facts): Boolean {
-        val opened = facts.lastOpened ?: return false
         // Keyboards and services work without being opened.
-        if (app.powers.isNotEmpty()) return false
-        val since = maxOf(opened[app.pkg] ?: 0L, app.installedAt)
-        if (facts.now - since < UNUSED_DAYS * DAY) return false
+        if (app.powers.isNotEmpty() || !isUnused(app, facts.lastOpened, facts.now)) return false
         return app.grant(Access.LOCATION).level == Level.ALL_THE_TIME || (facts.week?.get(app.pkg)?.offScreen ?: 0L) >= MB
     }
 
@@ -90,7 +100,7 @@ data class WatchRule(val who: Who, val gets: Boolean, val access: Access) {
         return when (who) {
             Who.ANY_APP -> true
             Who.NEW_APP -> e.at - app.installedAt < NEW_DAYS * Findings.DAY
-            Who.UNUSED_APP -> lastOpened != null && e.at - maxOf(lastOpened[app.pkg] ?: 0L, app.installedAt) >= Findings.UNUSED_DAYS * Findings.DAY
+            Who.UNUSED_APP -> Findings.isUnused(app, lastOpened, e.at)
         }
     }
 

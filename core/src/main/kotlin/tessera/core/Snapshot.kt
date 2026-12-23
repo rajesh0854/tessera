@@ -23,7 +23,15 @@ data class App(
     val archived: Boolean = false,
     /** ApplicationInfo.category, or -1 when the app doesn't say. */
     val category: Int = -1,
+    /** It has an icon in the app drawer, or is one people open some other way. */
+    val hasIcon: Boolean = true,
+    /** The name of the store or app that installed it, when Android gives one. */
+    val store: String = "",
 ) {
+    /** Hundreds of parts of Android count as apps too. Lists show the ones people can recognise. */
+    val isShown get() = !system || hasIcon
+    val accessCount get() = Access.entries.count { grant(it).isOn }
+
     fun grant(a: Access) = access[a] ?: Grant.NotAsked
 }
 
