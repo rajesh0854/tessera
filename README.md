@@ -9,7 +9,7 @@ This is step 1 of the build plan: a plain test app, **Tessera probe**, that show
 | `core` | The rules: levels of access, comparing two checks, "Worth a look", data totals. No Android in it, so it is tested on any computer. |
 | `reader` | The only code that asks Android anything. |
 | `probe` | The test app, and tests that switch real permissions on a running Android and check what is read. |
-| `fixture` | An empty app that asks for every kind of access. Used by those tests. |
+| `fixture` | An app that asks for every kind of access and can download one file. Used only by those tests, and the only part with internet permission. |
 
 ## Build
 

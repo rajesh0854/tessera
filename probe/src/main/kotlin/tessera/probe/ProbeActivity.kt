@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
+import android.view.Window
 import android.view.WindowInsets
 import android.widget.Button
 import android.widget.LinearLayout
@@ -26,6 +27,7 @@ class ProbeActivity : Activity() {
     private var answers: List<Answer> = emptyList()
 
     override fun onCreate(state: Bundle?) {
+        requestWindowFeature(Window.FEATURE_NO_TITLE)
         super.onCreate(state)
         questions = Questions(this)
         val pad = (20 * resources.displayMetrics.density).toInt()

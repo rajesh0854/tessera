@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
 # Runs on a started virtual phone: the tests, then a look at the test app's own screen.
 set -uo pipefail
-echo "Known file, as the phone sees it:"
-adb shell "command -v curl; curl -sS -o /dev/null -w '%{http_code} %{size_download} bytes\n' http://10.0.2.2:8099/50mb.bin" || true
-cat /tmp/www.log || true
 ./gradlew :fixture:installDebug :probe:connectedDebugAndroidTest; tests=$?
+adb logcat -d -s probe:I fixture:I | grep -E "counted=|downloaded=|failed=" || true
 set -e
 ./gradlew -q :probe:installDebug
 adb shell appops set tessera.probe GET_USAGE_STATS allow

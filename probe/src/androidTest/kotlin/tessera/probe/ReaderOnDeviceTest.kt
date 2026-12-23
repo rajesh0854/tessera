@@ -80,24 +80,26 @@ class ReaderOnDeviceTest {
         assertNotNull(reader.lastOpened()); assertNotNull(reader.data(0, System.currentTimeMillis()))
     }
 
-    /** Android's shell downloads a file of a known size from the computer that runs this phone. */
+    /** The fixture app downloads a file of a known size from the computer that runs this phone. */
     @Test fun aKnownDownloadIsCounted() {
         shell("appops set ${context.packageName} GET_USAGE_STATS allow")
-        val shellUid = 2000
+        val uid = reader.snapshot().apps.getValue(app).uid
         fun received(): Long {
             shell("dumpsys netstats --poll")
             val now = System.currentTimeMillis()
-            return reader.data(now - 6 * 3_600_000L, now + 6 * 3_600_000L)!!.filter { it.uid == shellUid }.sumOf { it.received }
+            return reader.data(now - 6 * 3_600_000L, now + 6 * 3_600_000L)!!.filter { it.uid == uid }.sumOf { it.received }
         }
         val before = received()
-        val got = shell("curl -s -o /dev/null -w %{size_download} http://10.0.2.2:8099/50mb.bin").trim().toLongOrNull()
-        assertEquals("The download itself must work", 50_000_000L, got)
+        val id = "run-${System.nanoTime()}"
+        shell("am start -W -n $app/.DownloadActivity --es id $id --es url http://10.0.2.2:8099/50mb.bin")
+        var line: String? = null
+        for (i in 1..90) { line = shell("logcat -d -s fixture:I").lines().firstOrNull { id in it }; if (line != null) break; Thread.sleep(1_000) }
+        assertTrue("The download itself must work: $line", line != null && "downloaded=50000000" in line)
         var counted = 0L
-        for (i in 1..20) { counted = received() - before; if (counted >= 50_000_000) break; Thread.sleep(1_000) }
-        // Android counts whole packets, so a little more than the file is right. Less than the file never is.
-        val extra = (counted - 50_000_000) / 500_000.0
-        android.util.Log.i("probe", "counted $counted of 50000000, $extra percent more")
-        assertTrue("Android counted $counted for 50000000 bytes", extra in 0.0..8.0)
+        for (i in 1..30) { counted = received() - before; if (counted >= 50_000_000) break; Thread.sleep(1_000) }
+        android.util.Log.i("probe", "counted=$counted")
+        // Android counts whole packets, so slightly more than the file is right, and less never is.
+        assertTrue("Android counted $counted for a file of 50000000 bytes", counted in 50_000_000L..54_000_000L)
     }
 
     @Test fun theListIsTheListAndroidHas() {
