@@ -25,11 +25,11 @@ object Words {
     class Of(val name: String, val short: String, val can: String, val what: String, val example: String, val icon: Icon)
     private val access = mapOf(
         Access.LOCATION to Of("Location", "Location", "can use your location", "Shows where you are. “All the time” means even when the app is closed.", "A map needs it to guide you. A torch works without it.", Icon.LOCATION),
-        Access.CAMERA to Of("Camera", "Camera", "can use your camera", "Lets the app take photos and record video while you use it.", "A scanner needs it. Android shows a green dot while it is on.", Icon.CAMERA),
+        Access.CAMERA to Of("Camera", "Camera", "can use your camera", "Lets the app take photos and record video while you use it.", "A scanner needs it. Since Android 12, a green dot shows while it is on.", Icon.CAMERA),
         Access.MICROPHONE to Of("Microphone", "Mic", "can use your microphone", "Lets the app record sound while you use it.", "A voice recorder needs it. A game rarely does.", Icon.MIC),
         Access.CONTACTS to Of("Contacts", "Contacts", "can read your contacts", "Shows every name, number and email you have saved.", "A messaging app uses it to find friends.", Icon.GROUP),
         Access.SMS to Of("SMS", "SMS", "can use your SMS", "Lets the app read or send text messages, including one-time codes.", "Your messaging app needs it. Very few others do.", Icon.SMS),
-        Access.PHOTOS to Of("Photos", "Photos", "can see your photos", "Opens your photos and videos. You can share only the ones you pick.", "A photo editor needs it. Picking single photos is safer.", Icon.IMAGE),
+        Access.PHOTOS to Of("Photos", "Photos", "can see your photos", "Opens your photos and videos. Since Android 14, you can share only the ones you pick.", "A photo editor needs it. Picking single photos is safer.", Icon.IMAGE),
         Access.ACTIVITY to Of("Activity", "Activity", "can read your activity", "Shows steps and movement, such as walking or cycling.", "A fitness app needs it to count steps.", Icon.RUN),
         Access.NEARBY to Of("Nearby", "Nearby", "can find nearby devices", "Lets the app find and connect to devices around you, over Bluetooth or your own network.", "A music app needs it for some speakers.", Icon.BLUETOOTH),
     )
