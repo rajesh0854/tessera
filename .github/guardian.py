@@ -88,7 +88,9 @@ def last_used():
     home(); assert idle() == 0; sh("input keyevent 223"); time.sleep(75); a = idle(); assert a >= 1, a; adb("emu", "gsm", "call", "+15550100200"); time.sleep(6); adb("emu", "gsm", "cancel", "+15550100200"); time.sleep(8); sh("input keyevent 223"); time.sleep(3); b = idle(); sh("input keyevent 224; wm dismiss-keyguard"); time.sleep(2); assert b >= a, f"A missed call counted as use: {a} then {b} min"; assert idle() == 0
 def quiet_phone():
     """The whole way of the inactivity alert. Nobody can wait 12 hours here, so the limit in the app's own file is set to none."""
-    adb("root"); time.sleep(3); adb("wait-for-device"); adb("reverse", "tcp:8787", "tcp:8787"); f = f"/data/data/{P}/files/book"; sh("input keyevent 223"); time.sleep(70); sh(f"am force-stop {P}"); assert "sharing" in sh(f"cat {f}"); sh(f"sed -i 's/^sharing\\ttrue\\t15\\ttrue\\t12/sharing\\ttrue\\t15\\ttrue\\t0/' {f}"); sh(f"am broadcast -a none -p {P}"); assert "true\t0\t" in sh(f"cat {f}"), sh(f"cat {f}")[:300]
+    adb("root"); time.sleep(3); adb("wait-for-device"); adb("reverse", "tcp:8787", "tcp:8787"); f = f"/data/data/{P}/files/book"; sh("input keyevent 223"); time.sleep(70); sh(f"am force-stop {P}"); assert "sharing" in sh(f"cat {f}"); adb("pull", f, "/tmp/book"); t = open("/tmp/book", encoding="utf-8").read(); assert "\nsharing\ttrue\t15\ttrue\t12\t" in t, t[:300]; open("/tmp/book", "w", encoding="utf-8").write(t.replace("\nsharing\ttrue\t15\ttrue\t12\t", "\nsharing\ttrue\t15\ttrue\t0\t")); adb("push", "/tmp/book", "/data/local/tmp/book")
+    # Written into the same file, so that it still belongs to the app.
+    sh(f"cat /data/local/tmp/book > {f}; rm /data/local/tmp/book"); assert "\ttrue\t0\t" in sh(f"cat {f}")
     sh("input keyevent 224; wm dismiss-keyguard"); show(P); sh("input keyevent 223"); time.sleep(3); round(P); sh("input keyevent 224; wm dismiss-keyguard"); told("Amma’s phone hasn’t been used"); show(P); tap("Change the details", scroll=True); tap("12 h", exact=True); shot("details")
 
 # ---- The parent decides ----
