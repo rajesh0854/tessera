@@ -152,7 +152,7 @@ def bin():
     time.sleep(2); assert not exists("Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Images/IMG-WA0001.jpg") and exists("DCIM/Camera/IMG_one.jpg"), sh("ls -la /sdcard/DCIM/Camera")
     need("Similar photos", 30); assert not find("Extra copies"), "Still says there are copies"; shot("after-bin")
 def no_is_no():
-    tap("Blurry photos", exact=True); need("No part of these looks sharp"); tap("Pick all"); time.sleep(.5); shot("picked"); tap("Done, 1 file"); tap("1 file to the bin" if API >= 30 else "Delete 1 file"); time.sleep(2)
+    tap("Blurry photos", exact=True); need("No part of these looks sharp"); tap("Pick 1 photo"); time.sleep(.5); shot("picked"); tap("Done, 1 file"); tap("1 file to the bin" if API >= 30 else "Delete 1 file"); time.sleep(2)
     if API >= 30: b = next((x for x in ["Deny", "DENY", "Don’t allow", "Don't allow", "Cancel"] if find(x, True)), None); assert b, words()[:400]; tap(b, exact=True)
     else: tap("Cancel", exact=True)
     time.sleep(2); assert exists("DCIM/Camera/IMG_soft.jpg"), "It was removed although the answer was no"

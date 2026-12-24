@@ -106,6 +106,7 @@ object GWords {
     }
     /** What the parent sees while an unknown number rings. */
     fun advice(told: List<String>) = "Never share a code, a PIN or money on a call you didn’t expect.${if (told.isEmpty()) "" else " ${tessera.ui.Words.join(told)} ${if (told.size == 1) "has" else "have"} been told."}"
+    fun today(t: Long): String = java.text.SimpleDateFormat("EEEE, d MMMM", java.util.Locale.getDefault()).format(java.util.Date(t))
     fun hours(n: Int) = tessera.ui.Words.plural(n, "hour")
     fun at(t: Long, now: Long): String = when (tessera.ui.Words.daysApart(t, now)) { 0 -> "at ${tessera.ui.Words.time(t)}"; 1 -> "yesterday at ${tessera.ui.Words.time(t)}"; else -> "on ${tessera.ui.Words.date(t)} at ${tessera.ui.Words.time(t)}" }
 }

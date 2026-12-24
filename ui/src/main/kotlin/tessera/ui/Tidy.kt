@@ -149,7 +149,10 @@ private fun ask(s: Session, nav: Nav, go: List<Media>) { if (s.canBin) s.host.re
 /** How the total is made up. A file in two kinds is drawn in the first one only, so the bar adds up. */
 @Composable private fun Parts(c: Clean, apps: Long) { val l = look; val seen = HashSet<String>(); val list = c.piles.keys.sorted().map { k -> k to c.extra(k).filter { seen.add(it.key) }.sumOf { it.size } }.filter { it.second > 0 }
     val rest = l.c.line2; Canvas(Modifier.fillMaxWidth().height(14.dp).clearAndSetSemantics { }) { val all = (list.sumOf { it.second } + apps).coerceAtLeast(1); val g = 3.dp.toPx(); var x = 0f; val n = list.size + if (apps > 0) 1 else 0; val room = size.width - g * (n - 1); val r = CornerRadius(if (l.isGrid) 3.dp.toPx() else size.height / 2)
-        for ((i, e) in (list.map { l.of(tint(it.first)) to it.second } + if (apps > 0) listOf(rest to apps) else emptyList()).withIndex()) { val w = (room * e.second / all).coerceAtLeast(4.dp.toPx()); drawRoundRect(if (l.isGrid) l.c.ink.copy(alpha = 1f - i * .13f) else e.first, Offset(x, 0f), Size(w, size.height), r); x += w + g } } }
+        val parts = list.map { l.of(tint(it.first)) to it.second } + if (apps > 0) listOf(rest to apps) else emptyList()
+        // Every kind can be seen, however little it is, and the others share what is left.
+        val least = 4.dp.toPx(); val tiny = parts.filter { room * it.second / all < least }; val share = (room - tiny.size * least) / (all - tiny.sumOf { it.second }).coerceAtLeast(1)
+        for ((i, e) in parts.withIndex()) { val w = if (e in tiny) least else (share * e.second).coerceAtLeast(least); drawRoundRect(if (l.isGrid) l.c.ink.copy(alpha = 1f - i * .13f) else e.first, Offset(x, 0f), Size(w, size.height), r); x += w + g } } }
 
 // ---------- One kind ----------
 @Composable fun PilePage(k: Clutter) {
@@ -161,7 +164,7 @@ private fun ask(s: Session, nav: Nav, go: List<Media>) { if (s.canBin) s.host.re
             wide { TopBar({ nav.pop() }) { RoundIcon(Icon.TUNE, "Clean-up settings", { nav.go(Page.CleanRules) }) } }
             put { Head(title(k), l.t.h1); val r = s.prefs.clean
                 Txt(when (k) { Clutter.COPIES -> "These files are exactly the same. One of each stays."; Clutter.SIMILAR -> "Taken close together and nearly the same. The sharpest one stays."; Clutter.BLURRY -> "No part of these looks sharp. Fog and night skies can end up here too, so take a look."; Clutter.WHATSAPP -> "Saved by WhatsApp ${months(r.whatsappMonths)} ago or more. Removing them here removes them from the chats too."; Clutter.LARGE -> "Videos of ${r.largeMb} MB or more, the largest first."; Clutter.SCREENSHOTS -> "Taken ${months(r.screenshotMonths)} ago or more." }, l.t.body, Modifier.padding(top = 8.dp, bottom = 14.dp), l.c.muted)
-                Group(switchRow(if (on) "All ${files(c.extra(k).size, k)} picked" else "Pick all ${files(c.extra(k).size, k)}", Words.size(c.size(k)), on) { s.choice = s.choice.toggle(k, c) })
+                Group(switchRow(c.extra(k).size.let { n -> if (on) "${if (n == 1) "" else "All "}${files(n, k)} picked" else "Pick ${if (n == 1) "" else "all "}${files(n, k)}" }, Words.size(c.size(k)), on) { s.choice = s.choice.toggle(k, c) })
                 Txt("Tap one to pick it or leave it. Hold one to open it.", l.t.small, Modifier.padding(horizontal = if (l.isGrid) 0.dp else 6.dp, vertical = 14.dp), l.c.muted) }
             if (grouped) many(piles, { it.items.first().key }) { p, _, _ -> Card(Modifier.padding(bottom = 10.dp), pad = 12.dp) { for (r in p.items.chunked(cols)) Row(Modifier.padding(bottom = if (p.items.size > cols) 6.dp else 0.dp), Arrangement.spacedBy(6.dp)) { for (m in r) Shot(m, m.key in gone, m == p.keep && m.key !in gone, Modifier.weight(1f)); repeat(cols - r.size) { Spacer(Modifier.weight(1f)) } }
                 Txt("${Words.size(p.extra.sumOf { it.size })} extra, ${Words.date(p.items.first().at)}", l.t.small, Modifier.padding(start = 4.dp, top = 8.dp), l.c.muted) } }
