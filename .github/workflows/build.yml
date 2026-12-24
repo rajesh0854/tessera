@@ -1,6 +1,6 @@
 name: Build and test
 on:
-  push: { branches: [main] }
+  push: { branches: [main, version-2] }
   pull_request:
   workflow_dispatch:
 permissions: { contents: read }
@@ -107,7 +107,7 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_7
-          script: bash .github/walk.sh
+          script: pip install -q pillow; bash .github/walk.sh
       - if: always()
         uses: actions/upload-artifact@v7
         with: { name: "walk-${{ matrix.api }}", path: shots }
@@ -127,4 +127,4 @@ jobs:
           sudo apt-get -qq update && sudo apt-get -qq install -y imagemagick > /dev/null
           find pictures -name "*.png" -print0 | xargs -0 -P4 -I{} sh -c 'convert "{}" -resize 540x -quality 85 "$(dirname "{}")/$(basename "{}" .png).jpg" && rm "{}"'
           git config user.name "Claude"; git config user.email "noreply@anthropic.com"
-          git checkout --orphan pictures && git rm -rfq --cached . && git add -f pictures && git commit -qm "Screens from ${GITHUB_SHA::7}" && git push -f origin pictures
+          git checkout --orphan shown && git rm -rfq --cached . && git add -f pictures && git commit -qm "Screens from ${GITHUB_SHA::7}" && { b=pictures; [ "$GITHUB_REF_NAME" = main ] || b=pictures-2; git push -f origin "shown:$b"; }

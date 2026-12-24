@@ -21,7 +21,9 @@ class StoreTest {
         s.setKind(a.pkg, Kind.TORCH); assertEquals(mapOf(a.pkg to Kind.TORCH), s.kinds()); s.setKind(a.pkg, null); assertEquals(emptyMap(), s.kinds())
         val rules = listOf(SavedRule(WatchRule(WatchRule.Who.NEW_APP, true, Access.CAMERA), 5), SavedRule(WatchRule(WatchRule.Who.ANY_APP, false, Access.NEARBY), 6, false))
         s.save(rules); assertEquals(rules, s.rules())
-        val p = Prefs("GRID", "DARK", true, true, true, true, false, false, false, 99); s.save(p); assertEquals(p, s.prefs())
+        val p = Prefs("GRID", "DARK", true, true, true, true, false, false, false, 99, 90, CleanRules(setOf(Clutter.LARGE, Clutter.COPIES), Alike.LOOSE, 1, 500, 12), false, true, 7_000_000_000, 5); s.save(p); assertEquals(p, s.prefs())
+        s.save(Prefs(clean = CleanRules(emptySet()))); assertEquals(emptySet(), s.prefs().clean.kinds)
+        val prints = mapOf("i1:20" to Print(-5, 7.25f), "i2:9" to Print(null)); s.savePrints(prints); assertEquals(prints, s.prints()); s.saveDigests(mapOf("v1:3" to "ab")); assertEquals(mapOf("v1:3" to "ab"), s.digests())
     }
 
     @Test fun `a new or damaged store starts from the defaults`() {

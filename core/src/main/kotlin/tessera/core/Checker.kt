@@ -28,7 +28,7 @@ class Checker(private val store: Store) {
         val prefs = store.prefs(); val rules = store.rules().filter { it.on }
         return events.groupBy { it.pkg }.mapNotNull { (pkg, mine) ->
             val app = now.apps[pkg]
-            val rule = rules.firstOrNull { r -> mine.any { r.rule.matches(it, app, lastOpened) } }?.rule
+            val rule = rules.firstOrNull { r -> mine.any { r.rule.matches(it, app, lastOpened, prefs.unusedDays) } }?.rule
             val worth = mine.filter { (prefs.alertNewApps && it.what == What.INSTALLED) || (prefs.alertAccess && it.isGain) }
             if (rule == null && worth.isEmpty()) null else Alert(pkg, mine.first().label, worth.ifEmpty { mine }, rule)
         }

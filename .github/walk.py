@@ -193,10 +193,51 @@ def access_page(name): tap("Camera, ") if find("Camera, ") else tap("Camera"); n
 def chart_drag():
     fresh(); b = find("Camera, ")[2]; y = (b[1] + b[3]) // 2; x = b[0] + (b[2] - b[0]) * 0.3
     sh(f"input swipe {int(x)} {y} {int(x) + 60} {y} 600"); need(" of 8"); shot("grid-drag"); tap(" of 8"); need("Can use")
+def pin(name):
+    """Presses Add beside a widget's name, and answers Android's question."""
+    n = scroll_to(name, exact=True); assert n, words()[:500]; y = (n[2][1] + n[2][3]) / 2
+    l, t, r, b = min((x for x in nodes() if x[0] == "Add"), key=lambda x: abs((x[2][1] + x[2][3]) / 2 - y))[2]; sh(f"input tap {(l + r) // 2} {(t + b) // 2}"); time.sleep(3); shot("widget-ask")
+    ask = next((x for x in ["Add automatically", "Add to home screen", "Add to Home screen", "ADD AUTOMATICALLY"] if find(x, True)), None) or ("Add" if not find("Put one on your home screen") and find("Add", True) else None); assert ask, words()[:500]
+    tap(ask, exact=True); time.sleep(2)
+def on_home(what):
+    home(); time.sleep(1.5)
+    for _ in range(4):
+        if what in words(): return
+        sh("input swipe 900 1000 120 1000 200"); time.sleep(1.5)
+    raise AssertionError(f"{what} isn't on the home screen: {words()[:500]}")
+def new_widgets():
+    for name, says in [("Data today", "used today"), ("Space to free", "You can free up")]:
+        fresh(); tap("Settings"); tap("Widgets", scroll=True, exact=True); pin(name); background(); on_home(says); shot("home-" + name.split()[0].lower())
+    tap("You can free up"); need("Optimize", 15); need("Photos and videos", 40); home()
+
+# ---- Clean-up ----
+def exists(p): return "yes" in sh(f"[ -e '/sdcard/{p}' ] && echo yes")
+def optimize():
+    r = subprocess.run([sys.executable, ".github/photos.py"], capture_output=True, text=True, timeout=240); print("       ", r.stdout.strip(), r.stderr.strip()[-300:], flush=True); assert "photos ready" in r.stdout
+    fresh(); tap("Optimize", scroll=True, exact=True); need("Let Tessera look at your photos"); shot("photos-ask"); tap("Allow photos and videos"); time.sleep(1.5); shot("android-photos")
+    b = next((x for x in ["Allow all", "Always allow all", "ALLOW ALL", "Allow", "ALLOW"] if find(x, True)), None); assert b, words()[:500]; tap(b, exact=True)
+    need("Extra copies", 60); time.sleep(1); shot("optimize"); w = words(); assert "You could free up" in w, w[:500]
+    for name, n in [("Extra copies", "1 file"), ("Similar photos", "1 photo"), ("Blurry photos", "1 photo"), ("Old WhatsApp media", "1 file"), ("Large videos", "1 video"), ("Old screenshots", "1 screenshot")]: assert re.search(rf"{name}[^|]*\|[^|]*\b{n}, |{name}\W+{n}, ", w), (name, n, w[:1200])
+    want = int(re.search(r"ready (\d+)", r.stdout)[1]); got = int(re.findall(r"looked files=\d+ bytes=(\d+)", checked())[-1]); two = [os.path.getsize(f"photo-test/{x}") for x in ["IMG_two.jpg", "IMG_two_again.jpg"]]; assert got - want in two, (got, want, two)
+def piles():
+    tap("Similar photos", exact=True); need("The sharpest one stays"); need("Stays"); time.sleep(1.5); shot("similar"); back(); tap("Large videos", exact=True); need("the largest first"); time.sleep(1.5); shot("large"); back()
+def bin():
+    top(); need("1 file to the bin" if API >= 30 else "Delete 1 file"); tap("1 file to the bin" if API >= 30 else "Delete 1 file"); time.sleep(2); shot("android-bin")
+    if API >= 30:
+        b = next((x for x in ["Allow", "ALLOW", "Move to trash", "Move to bin"] if find(x, True)), None); assert b, words()[:500]; tap(b, exact=True); need("moved to the bin", 8)
+    else: need("They can’t be brought back"); tap("Delete", exact=True); need("1 file deleted", 8)
+    time.sleep(2); assert not exists("Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Images/IMG-WA0001.jpg") and exists("DCIM/Camera/IMG_one.jpg"), sh("ls -la /sdcard/DCIM/Camera")
+    need("Similar photos", 30); assert not find("Extra copies"), "Still says there are copies"; shot("after-bin")
+def no_is_no():
+    tap("Blurry photos", exact=True); need("No part of these looks sharp"); tap("Pick all"); time.sleep(.5); shot("picked"); tap("Done, 1 file"); tap("1 file to the bin" if API >= 30 else "Delete 1 file"); time.sleep(2)
+    if API >= 30: b = next((x for x in ["Deny", "DENY", "Don’t allow", "Don't allow", "Cancel"] if find(x, True)), None); assert b, words()[:400]; tap(b, exact=True)
+    else: tap("Cancel", exact=True)
+    time.sleep(2); assert exists("DCIM/Camera/IMG_soft.jpg"), "It was removed although the answer was no"
+def clean_settings():
+    fresh(); tap("Optimize", scroll=True, exact=True); need("Large videos", 40); tap("Clean-up settings"); need("Choose what Optimize looks for"); shot("clean-settings"); tap("250", scroll=True, exact=True); time.sleep(1); back(); time.sleep(2); assert not find("Large videos"), words()[:600]
+    tap("Clean-up settings"); tap("90", scroll=True, exact=True); swipe(); shot("clean-settings-2"); back(); assert scroll_to("90 days"), words()[:600]
 def widget():
-    fresh(); tap("Settings"); tap("How often Tessera checks", scroll=True); tap("Add the widget"); time.sleep(3); shot("widget-ask")
-    b = next((x for x in ["Add automatically", "Add to home screen", "Add to Home screen", "ADD AUTOMATICALLY", "Add"] if find(x, True)), None); assert b, words()[:500]
-    tap(b, exact=True); time.sleep(2); home(); time.sleep(2); background(); home(); time.sleep(1.5)
+    fresh(); tap("Settings"); tap("How often Tessera checks", scroll=True); tap("Add a widget"); need("Put one on your home screen"); shot("widgets"); pin("Overview"); time.sleep(2); home(); time.sleep(2); background(); home(); time.sleep(1.5)
     # Android's own home screen puts a new widget on the second page, even when the first has room.
     for _ in range(3):
         if "Tessera. " in words(): break
@@ -259,6 +300,12 @@ step("The PDF is saved", pdf)
 step("A watch rule comes true", rule)
 step("Keep it works from the alert", keep_from_alert)
 step("Other pages open", pages)
+step("Optimize finds each kind of clutter, and the right amount", optimize)
+step("The files of one kind can be seen", piles)
+step("An extra copy goes and the original stays", bin)
+step("Saying no to Android removes nothing", no_is_no)
+step("Clean-up settings change what is found", clean_settings)
+step("The two new widgets work on the home screen", new_widgets)
 for d in ["Grid", "Mosaic", "Daylight"]:
     step(f"Design: {d}", lambda d=d: looks(d)); step(f"One kind of access in {d}", lambda d=d: access_page(d))
     if d == "Grid": step("Dragging across Grid's chart names an app", chart_drag); step("The widget works on the home screen", widget)

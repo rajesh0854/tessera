@@ -101,9 +101,10 @@ import kotlin.math.roundToInt
                         Canvas(Modifier.size(126.dp, 56.dp).clearAndSetSemantics { }) { val g = 5.dp.toPx(); val w = (size.width - g * (d.bars.size - 1)) / d.bars.size; d.bars.forEachIndexed { i, b -> val h = (size.height * b.total / top).coerceAtLeast(3.dp.toPx()); drawRoundRect(l.c.wifi, Offset(i * (w + g), size.height - h), Size(w, h), CornerRadius(if (l.isGrid) 2.dp.toPx() else w / 2)) } } }
                     Spacer(Modifier.height(16.dp)); Split(d.sum.wifi, d.sum.mobile); Spacer(Modifier.height(12.dp)); Key(d.sum.wifi, d.sum.mobile) } } }
             else { Spacer(Modifier.height(20.dp)); Press({ nav.go(Page.AskUsage) }, Modifier.fillMaxWidth(), l.round, fill = if (l.isMosaic) l.c.tint else l.c.soft) { Row(Modifier.fillMaxWidth().padding(18.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) { Mark(52.dp, Access.PHOTOS, Icon.DATA); Lines("Add data use", "Turn on usage access to see what each app sends."); Go() } } }
+            Section("Clean up"); OptimizeCard()
             Section("More to check")
             val un = p.unused(s.now).size
-            Group(if (p.usage) row({ Mark(48.dp, Access.PHOTOS, Icon.HOURGLASS) }, if (un == 0) "Unused apps" else Words.plural(un, "unused app"), "Not opened for 30 days or more", { nav.go(Page.Unused) }) else null,
+            Group(if (p.usage) row({ Mark(48.dp, Access.PHOTOS, Icon.HOURGLASS) }, if (un == 0) "Unused apps" else Words.plural(un, "unused app"), "Not opened for ${p.unusedDays} days or more", { nav.go(Page.Unused) }) else null,
                 row({ Mark(48.dp, Access.SMS, Icon.KEY) }, "High-power access", "Apps that can read or control more", { nav.go(Page.HighPower) }),
                 row({ Mark(48.dp, Access.ACTIVITY, Icon.LOCK) }, "Phone settings", "Lock, updates and debugging", { nav.go(Page.Health) }),
                 row({ Mark(48.dp, Access.NEARBY, Icon.FILE) }, "Check a file before installing", "See what an app file will ask for", { nav.go(Page.File) }))
@@ -157,7 +158,7 @@ private enum class Sort(val label: String) { ACCESS("Most access"), DATA("Most d
     LaunchedEffect(p.checkedAt, p.usage) { if (p.usage) s.host.loadData(Range.WEEK) }
     val use = remember(s.data[Range.WEEK]) { DataTotals.byApp(s.data[Range.WEEK]?.entries.orEmpty()) }
     val list = remember(p, q, pick, sort, use) { val t = q.trim().lowercase()
-        (if (pick == Pick.PARTS) p.apps.values.filter { !it.isShown } else p.shown).filter { a -> when (pick) { Pick.ALL, Pick.PARTS -> true; Pick.LOOK -> p.isHot(a.pkg); Pick.UNUSED -> tessera.core.Findings.isUnused(a, p.opened, s.now) && !a.system; Pick.FILE -> a.source == Source.FILE; Pick.POWER -> a.powers.isNotEmpty() } }
+        (if (pick == Pick.PARTS) p.apps.values.filter { !it.isShown } else p.shown).filter { a -> when (pick) { Pick.ALL, Pick.PARTS -> true; Pick.LOOK -> p.isHot(a.pkg); Pick.UNUSED -> tessera.core.Findings.isUnused(a, p.opened, s.now, p.unusedDays) && !a.system; Pick.FILE -> a.source == Source.FILE; Pick.POWER -> a.powers.isNotEmpty() } }
             .filter { a -> t.isEmpty() || a.label.lowercase().contains(t) || a.pkg.contains(t) }
             .sortedWith(when (sort) { Sort.ACCESS -> compareByDescending<App> { it.accessCount + it.powers.size }; Sort.DATA -> compareByDescending { use[it.pkg]?.total ?: 0 }; Sort.RECENT -> compareByDescending { it.installedAt }; Sort.NAME -> compareBy { it.label.lowercase() } }.thenBy { it.label.lowercase() }) }
     Scroller(tab = Tab.APPS) {

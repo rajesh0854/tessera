@@ -69,6 +69,22 @@ class WidgetArt(private val l: Look, screen: Density, fonts: FontFamily.Resolver
         }
     }
 
+    /** One number in a square: [value] such as "1.2 GB", and a few words under it. */
+    private fun fact(w: Int, h: Int, value: String?, label: String, i: Icon, a: Access) = picture(w, h) {
+        val z = minOf(size.width, size.height); val c = Offset(size.width / 2, size.height / 2); val k = z / dpi; val split = (value ?: "–").split(' ', '\u00A0', '\u202F'); val num = split[0]; val unit = split.getOrNull(1).orEmpty(); val big = if (num.length > 3) .25f else .31f
+        fun DrawScope.number(at: Offset, col: Color, s: Float) { val t = text(num, l.t.number.at(k * s, 1.0)); val u = text(unit, l.t.title.at(k * .1f)); val g = z * .02f; val x = at.x - (t.size.width + g + u.size.width) / 2; top(t, x, at.y - t.cap() / 2, col); top(u, x + t.size.width + g, at.y + t.cap() / 2 - u.cap(), col) }
+        when (l.design) {
+            Design.DAYLIGHT -> withTransform({ translate(c.x - z / 2, c.y - z / 2) }) { drawRoundRect(if (l.dark) Color(0xF01B2128) else Color(0xF2F3F6F9), size = Size(z, z), cornerRadius = CornerRadius(34.dp.toPx())); val m = Offset(z / 2, z * .25f); bead(l.of(a), l.dark, m, z * .135f); icon(i, beadInk(l.of(a), l.dark), z * .14f, m - Offset(z * .07f, z * .07f)); number(Offset(z / 2, z * .57f), l.c.ink, big); center(text(label, l.t.small.at(k * .092f), z * .86f), Offset(z / 2, z * .8f), l.c.muted) }
+            Design.GRID -> withTransform({ translate(c.x - z / 2, c.y - z / 2) }) { drawRoundRect(l.c.bg, size = Size(z, z), cornerRadius = CornerRadius(24.dp.toPx())); val p = z * .125f; icon(i, l.c.ink, z * .17f, Offset(z - p - z * .17f, p - z * .02f)); top(text(num, l.t.number.at(k * (if (num.length > 3) .3f else .36f), 1.0)), p - z * .015f, z * .36f, l.c.ink)
+                val t = text(label, l.t.title.at(k * .092f), z - 2 * p); top(t, p, z - p - t.cap(), l.c.muted); val n = text(num, l.t.number.at(k * (if (num.length > 3) .3f else .36f), 1.0)); val u = text(unit, l.t.h2.at(k * .115f)); top(u, p + n.size.width + z * .02f, z * .36f + n.cap() - u.cap(), l.c.ink) }
+            Design.MOSAIC -> withTransform({ translate(c.x - z / 2, c.y - z / 2) }) { drawPath(Tile.of(a).path(Size(z, z)), l.of(a)); icon(i, Look.DEEP, z * .16f, Offset(z * .42f, z * .17f)); number(Offset(z / 2, z * .5f), Look.DEEP, big); center(text(label, l.t.title.at(k * .082f), z * .72f), Offset(z / 2, z * .71f), Look.DEEP) }
+        }
+    }
+    /** [use] is null while usage access is off. */
+    fun data(w: Int, h: Int, use: tessera.core.DataUse?, mobileOnly: Boolean) = fact(w, h, use?.let { Words.size(if (mobileOnly) it.mobile else it.total) }, if (use == null) "Usage access is off" else if (mobileOnly) "mobile today" else "used today", if (mobileOnly) Icon.MOBILE else Icon.DATA, Access.LOCATION)
+    /** [bytes] is -1 before the first search. */
+    fun space(w: Int, h: Int, bytes: Long) = fact(w, h, if (bytes < 0) null else Words.size(bytes), if (bytes < 0) "Tap to look" else if (bytes == 0L) "nothing to clear" else "you can free up", Icon.CLEAN, Access.PHOTOS)
+
     private fun DrawScope.panel(c: Color, r: Float) = drawRoundRect(c, cornerRadius = CornerRadius(minOf(r, size.height / 2)))
     private fun DrawScope.put(t: TextLayoutResult, x: Float, y: Float, c: Color) = drawText(t, c, Offset(x, y))
     // Placed by its capitals, not by its line, so it sits the same whatever room a font asks for above and below.

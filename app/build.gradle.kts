@@ -1,5 +1,8 @@
 plugins { id("com.android.application"); id("org.jetbrains.kotlin.plugin.compose") }
 
+// Google Play has to agree to photo access. If it doesn't, -Pphotos=false builds the app without photo cleanup.
+val photos = (findProperty("photos") ?: "true").toString() != "false"
+
 android {
     namespace = "tessera.app"
     compileSdk { version = release(37) { minorApiLevel = 1 } }
@@ -8,7 +11,8 @@ android {
         minSdk = 29
         targetSdk = 37
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "1.0"
+        versionName = "2.0"
+        buildConfigField("boolean", "PHOTOS", "$photos")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true; buildConfig = true }
@@ -23,6 +27,7 @@ android {
 dependencies {
     implementation(project(":ui"))
     implementation(project(":reader"))
+    if (photos) implementation(project(":photos"))
     implementation("androidx.activity:activity-compose:1.12.2")
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")

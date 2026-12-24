@@ -9,6 +9,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import tessera.ui.Place
+import tessera.ui.WidgetKind
 
 /** Android's own pages. Phone makers leave some out, so each has a page above it to fall back on. */
 object Places {
@@ -34,11 +35,14 @@ object Places {
         } + page(Settings.ACTION_SETTINGS)
     }
 
+    fun addWidget(from: Activity, k: WidgetKind) {
+        val m = from.getSystemService(AppWidgetManager::class.java)
+        if (!m.isRequestPinAppWidgetSupported || !m.requestPinAppWidget(ComponentName(from, Widgets.of(k)), null, null)) from.graph.session.message = "Hold your home screen, tap Widgets and look for Tessera"
+    }
+
     fun open(from: Activity, place: Place, pkg: String) {
         if (place == Place.ADD_WIDGET) {
-            val m = from.getSystemService(AppWidgetManager::class.java)
-            if (!m.isRequestPinAppWidgetSupported || !m.requestPinAppWidget(ComponentName(from, WideWidget::class.java), null, null)) from.graph.session.message = "Hold your home screen, tap Widgets and look for Tessera"
-            return
+            addWidget(from, WidgetKind.WIDE); return
         }
         for (i in intents(place, pkg, from.packageName)) try { from.startActivity(i); return } catch (_: ActivityNotFoundException) { } catch (_: SecurityException) { }
         from.graph.session.message = "This phone hides that page"

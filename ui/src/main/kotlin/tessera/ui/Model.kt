@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import tessera.core.Access
+import tessera.core.Clean
+import tessera.core.Media
 import tessera.core.App
 import tessera.core.DataEntry
 import tessera.core.DataUse
@@ -32,6 +34,7 @@ import tessera.core.SavedRule
     val securityUpdate: String = "", val securityAt: Long = 0, val usbDebugging: Boolean = false,
     /** Android version, such as "17". */
     val android: String = "",
+    val unusedDays: Int = Findings.UNUSED_DAYS,
 ) {
     /** Apps people can recognise: the ones they installed, and built-in ones with an icon. */
     val shown: List<App> = apps.values.filter { it.isShown && !it.archived }.sortedBy { it.label.lowercase() }
@@ -41,7 +44,7 @@ import tessera.core.SavedRule
         .sortedWith(compareBy({ it.second.minOf { f -> f.reason } }, { it.first.label.lowercase() }))
     fun holding(a: Access) = shown.filter { it.grant(a).isOn }
     fun isHot(pkg: String) = worth.any { it.first.pkg == pkg }
-    fun unused(now: Long) = shown.filter { !it.system && it.powers.isEmpty() && Findings.isUnused(it, opened, now) }.sortedBy { opened?.get(it.pkg) }
+    fun unused(now: Long) = shown.filter { !it.system && it.powers.isEmpty() && Findings.isUnused(it, opened, now, unusedDays) }.sortedBy { opened?.get(it.pkg) }
     fun with(p: Power) = apps.values.filter { p in it.powers }.sortedBy { it.label.lowercase() }
 }
 
@@ -78,6 +81,17 @@ interface Host {
     fun saveReport(pdf: Boolean)
     fun askForNotifications()
     fun forget()
+    /** Judges the apps again after the person changed what counts as unused. */
+    fun judgeAgain()
+    /** Asks Android for photos and videos. */
+    fun askPhotos()
+    /** Looks for photo and video clutter. What it finds goes into [Session.clean]. */
+    fun look()
+    /** Android asks its own question first, from Android 11. */
+    fun remove(files: List<Media>)
+    /** Opens one photo or video in the person's gallery app. */
+    fun view(m: Media)
+    fun addWidget(k: WidgetKind)
 }
 
 /** Everything the screens show. It lives longer than any one screen. */
@@ -93,6 +107,16 @@ interface Host {
     var checking by mutableStateOf(false)
     /** Whether usage access is on right now, read each time the app comes back to the front. */
     var usage by mutableStateOf(false)
+    /** False in a build that leaves photo cleanup out. */
+    var hasPhotos = true
+    var photos by mutableStateOf(Photos.NONE)
+    /** Android no longer shows its question once someone has said no twice. */
+    var photosRefused by mutableStateOf(false)
+    var search by mutableStateOf(Search())
+    var clean by mutableStateOf<Clean?>(null)
+    var choice by mutableStateOf(tessera.core.Choice())
+    /** Android 11 and newer have a bin for photos and videos. */
+    var canBin = true
     var notifications by mutableStateOf(false)
     /** Android 12 and newer can give the wallpaper's colours. */
     var canMatch = false

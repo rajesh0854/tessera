@@ -1,6 +1,7 @@
 package tessera.app
 
 import android.Manifest
+import android.app.PendingIntent
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -10,10 +11,12 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import android.util.LruCache
+import android.util.Size
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -40,12 +43,15 @@ import tessera.ui.Bars
 import tessera.ui.Icons
 import tessera.ui.Page
 import tessera.ui.TesseraApp
+import tessera.ui.Thumbs
+import tessera.core.Media
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     private val icons = AppIcons()
+    private val thumbs = PhotoThumbs()
     private var askedAt = 0L
     private val notify = registerForActivityResult(ActivityResultContracts.RequestPermission()) { yes ->
         val took = SystemClock.elapsedRealtime() - askedAt; Log.i(Graph.TAG, "alerts allowed=$yes after ms=$took"); graph.refresh()
@@ -53,6 +59,8 @@ class MainActivity : ComponentActivity() {
         if (!yes && took < 600) { graph.session.message = "Android didn’t ask, so its settings opened instead."; Places.open(this, tessera.ui.Place.OWN_NOTIFICATIONS, "") }
     }
     private val file = registerForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(graph::checkFile) }
+    private val photos = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r -> val took = SystemClock.elapsedRealtime() - askedAt; graph.photosAnswered(refused = r.values.none { it } && took < 600) }
+    private val confirm = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { graph.confirmed(it.resultCode == RESULT_OK) }
     private val pdf = registerForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { it?.let { u -> graph.writeReport(u, true) } }
     private val csv = registerForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { it?.let { u -> graph.writeReport(u, false) } }
 
@@ -68,7 +76,7 @@ class MainActivity : ComponentActivity() {
             val light = !(g.nav.darkTop ?: look.dark); LaunchedEffect(light, look.dark) { WindowCompat.getInsetsController(window, window.decorView).run { isAppearanceLightStatusBars = light; isAppearanceLightNavigationBars = !look.dark } }
             LaunchedEffect(Unit) { while (true) { delay(20_000); s.now = System.currentTimeMillis() } }
             val bars = WindowInsets.systemBars.union(WindowInsets.displayCutout).asPaddingValues()
-            TesseraApp(s, g.nav, look, Bars(bars.calculateTopPadding(), bars.calculateBottomPadding()), icons)
+            TesseraApp(s, g.nav, look, Bars(bars.calculateTopPadding(), bars.calculateBottomPadding()), icons, thumbs)
         }
     }
 
@@ -87,6 +95,8 @@ class MainActivity : ComponentActivity() {
             "new" -> { nav.start(Page.Main()); nav.go(Page.NewApp(i.getStringExtra(PKG)!!)) }
             "week" -> { nav.start(Page.Main()); nav.go(Page.Weekly) }
             "home" -> nav.start(Page.Main())
+            "data" -> nav.start(Page.Main(tessera.ui.Tab.DATA))
+            "space" -> { nav.start(Page.Main()); nav.go(Page.Optimize); graph.look() }
         }
     }
 
@@ -94,6 +104,11 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) { askedAt = SystemClock.elapsedRealtime(); notify.launch(Manifest.permission.POST_NOTIFICATIONS) }
         else Places.open(this, tessera.ui.Place.OWN_NOTIFICATIONS, "")
     }
+    fun askForPhotos() { askedAt = SystemClock.elapsedRealtime()
+        photos.launch(when { Build.VERSION.SDK_INT >= 34 -> arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED); Build.VERSION.SDK_INT >= 33 -> arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
+            Build.VERSION.SDK_INT >= 30 -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE); else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE) }) }
+    fun confirm(question: PendingIntent) = confirm.launch(IntentSenderRequest.Builder(question.intentSender).build())
+    fun view(uri: Uri, type: String) { try { startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) } catch (_: ActivityNotFoundException) { graph.session.message = "This phone has no app to open it" } }
     // Phones disagree about the type of an app file, so every file can be picked and the reader says when it isn't one.
     fun pickFile() = safely { file.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream", "application/zip")) }
     fun saveReport(asPdf: Boolean) = safely { val name = "Tessera report ${SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date())}"; if (asPdf) pdf.launch("$name.pdf") else csv.launch("$name.csv") }
@@ -110,6 +125,16 @@ class AppIcons : Icons {
         // Kept apart for each app: a row that is used again for another app must never show the last one's icon.
         var b by remember(pkg) { mutableStateOf(cache.get(pkg)) }
         LaunchedEffect(pkg) { if (b == null) b = withContext(Dispatchers.IO) { runCatching { context.packageManager.getApplicationIcon(pkg).toBitmap(side, side).asImageBitmap() }.getOrNull()?.also { cache.put(pkg, it) } } }
+        return b
+    }
+}
+
+/** Small pictures of photos and videos, made by Android and kept while there is room. */
+class PhotoThumbs : Thumbs {
+    private val cache = object : LruCache<String, ImageBitmap>(48 * 1024 * 1024) { override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4 }
+    @Composable override fun of(m: Media): ImageBitmap? {
+        val context = LocalContext.current; var b by remember(m.key) { mutableStateOf(cache.get(m.key)) }
+        LaunchedEffect(m.key) { if (b == null) b = withContext(Dispatchers.IO) { runCatching { context.contentResolver.loadThumbnail(context.graph.media.uri(m), Size(320, 320), null).asImageBitmap() }.getOrNull()?.also { cache.put(m.key, it) } } }
         return b
     }
 }

@@ -82,6 +82,7 @@ sealed interface Page {
     data class Review(val pkgs: List<String>, val at: Int = 0, val kept: Int = 0, val fixed: Int = 0) : Page
     data object Unused : Page; data object HighPower : Page; data object Health : Page; data object File : Page
     data object Rules : Page; data object NewRule : Page; data object Weekly : Page; data object Settings : Page; data object Trusted : Page; data object Checks : Page; data object Licences : Page
+    data object Optimize : Page; data class Pile(val kind: tessera.core.Clutter) : Page; data object CleanRules : Page; data object Widgets : Page
 }
 sealed interface Sheet {
     data class Why(val access: Access) : Sheet
@@ -89,7 +90,7 @@ sealed interface Sheet {
     data class Fix(val pkg: String) : Sheet
     data class More(val pkg: String) : Sheet
     data class PickKind(val pkg: String) : Sheet
-    data object Report : Sheet; data object Wipe : Sheet
+    data object Report : Sheet; data object Wipe : Sheet; data object Delete : Sheet
 }
 
 /** Where the person is. It outlives a turn of the phone. */
@@ -114,8 +115,8 @@ val LocalHere = staticCompositionLocalOf<Here> { error("Not inside the app") }
 /** Space at each side. It grows on a wide screen, so lines never get too long to read. */
 val LocalSide = staticCompositionLocalOf { 20.dp }
 
-@Composable fun TesseraApp(s: Session, nav: Nav, look: Look, bars: Bars, icons: Icons) {
-    CompositionLocalProvider(LocalLook provides look, LocalBars provides bars, LocalIcons provides icons, LocalHere provides Here(s, nav)) {
+@Composable fun TesseraApp(s: Session, nav: Nav, look: Look, bars: Bars, icons: Icons, thumbs: Thumbs = Thumbs { null }) {
+    CompositionLocalProvider(LocalLook provides look, LocalBars provides bars, LocalIcons provides icons, LocalThumbs provides thumbs, LocalHere provides Here(s, nav)) {
         BoxWithConstraints(Modifier.fillMaxSize().background(look.c.bg)) {
             val side = ((maxWidth - 600.dp) / 2).coerceAtLeast(20.dp); val saved = rememberSaveableStateHolder()
             CompositionLocalProvider(LocalSide provides side) {
@@ -144,6 +145,7 @@ private fun move(l: Look, back: Boolean, from: Page, to: Page): ContentTransform
     is Page.Reach -> Reach(p.access); is Page.OneApp -> OneApp(p.pkg); is Page.NewApp -> NewApp(p.pkg); is Page.Review -> Review(p)
     Page.Unused -> Unused(); Page.HighPower -> HighPower(); Page.Health -> Health(); Page.File -> FileScreen(); Page.Rules -> Rules(); Page.NewRule -> NewRule(); Page.Weekly -> WeeklyScreen()
     Page.Settings -> Settings(); Page.Trusted -> Trusted(); Page.Checks -> Checks(); Page.Licences -> Licences()
+    Page.Optimize -> Optimize(); is Page.Pile -> PilePage(p.kind); Page.CleanRules -> CleanSettings(); Page.Widgets -> WidgetsPage()
 }
 
 // ---------- The frame of a screen ----------
@@ -237,6 +239,8 @@ class Body(private val list: LazyListScope, val side: Dp) {
             Flow { Chip("Not sure", now == null, { s.host.setKind(a.pkg, null); close() }); for (k in tessera.core.Kind.entries.sortedBy { Words.kind(it) }) Chip(Words.kind(k), now == k, { s.host.setKind(a.pkg, k); close() }) } }
         Sheet.Report -> { Head("Save a report", l.t.h1, Modifier.padding(top = 4.dp)); para("It lists your apps and what they can use. You choose where it goes.")
             Group(row({ Mark(48.dp, Access.MICROPHONE, Icon.FILE) }, "PDF", "Easy to read or print", { close(); s.host.saveReport(true) }), row({ Mark(48.dp, Access.CONTACTS, Icon.APPS) }, "Spreadsheet", "Every app and its access, in rows", { close(); s.host.saveReport(false) })) }
+        Sheet.Delete -> { val go = s.clean?.let { s.choice.files(it) }.orEmpty(); Head("Delete ${Words.plural(go.size, "file")}?", l.t.h1, Modifier.padding(top = 4.dp)); para("They can’t be brought back. This frees ${Words.size(go.sumOf { it.size })}.")
+            Action("Delete", { close(); s.host.remove(go) }, Modifier.fillMaxWidth(), Tone.HOT); Action("Cancel", ::close, Modifier.fillMaxWidth(), Tone.PLAIN) }
         Sheet.Wipe -> { Head("Delete your history?", l.t.h1, Modifier.padding(top = 4.dp)); para("The timeline, trusted apps and weekly summaries go for good. Your apps and their access don’t change.")
             Action("Delete history", { close(); s.host.forget() }, Modifier.fillMaxWidth(), Tone.HOT); Action("Cancel", ::close, Modifier.fillMaxWidth(), Tone.PLAIN) }
     }

@@ -17,6 +17,7 @@ data class Facts(
     val kinds: Map<String, Kind> = emptyMap(),
     val history: List<Event> = emptyList(),
     val kept: Map<String, Kept> = emptyMap(),
+    val unusedDays: Int = Findings.UNUSED_DAYS,
 )
 
 object Findings {
@@ -70,14 +71,14 @@ object Findings {
      * True only with a date to show for it. Android forgets, so no record of an app being opened is not proof that
      * it wasn't: on one tested phone most apps had none.
      */
-    fun isUnused(app: App, lastOpened: Map<String, Long>?, now: Long): Boolean {
+    fun isUnused(app: App, lastOpened: Map<String, Long>?, now: Long, days: Int = UNUSED_DAYS): Boolean {
         val at = lastOpened?.get(app.pkg) ?: return false
-        return now - maxOf(at, app.installedAt) >= UNUSED_DAYS * DAY
+        return now - maxOf(at, app.installedAt) >= days * DAY
     }
 
     private fun unusedButActive(app: App, facts: Facts): Boolean {
         // Keyboards and services work without being opened.
-        if (app.powers.isNotEmpty() || !isUnused(app, facts.lastOpened, facts.now)) return false
+        if (app.powers.isNotEmpty() || !isUnused(app, facts.lastOpened, facts.now, facts.unusedDays)) return false
         return app.grant(Access.LOCATION).level == Level.ALL_THE_TIME || (facts.week?.get(app.pkg)?.offScreen ?: 0L) >= MB
     }
 
@@ -90,7 +91,7 @@ data class WatchRule(val who: Who, val gets: Boolean, val access: Access) {
     enum class Who { ANY_APP, NEW_APP, UNUSED_APP }
 
     /** [app] is null when the app is gone. */
-    fun matches(e: Event, app: App?, lastOpened: Map<String, Long>?): Boolean {
+    fun matches(e: Event, app: App?, lastOpened: Map<String, Long>?, days: Int = Findings.UNUSED_DAYS): Boolean {
         val hit = when {
             // A new app can already hold access the first time it is seen.
             e.what == What.INSTALLED -> gets && app != null && app.grant(access).isOn
@@ -102,7 +103,7 @@ data class WatchRule(val who: Who, val gets: Boolean, val access: Access) {
         return when (who) {
             Who.ANY_APP -> true
             Who.NEW_APP -> e.at - app.installedAt < NEW_DAYS * Findings.DAY
-            Who.UNUSED_APP -> Findings.isUnused(app, lastOpened, e.at)
+            Who.UNUSED_APP -> Findings.isUnused(app, lastOpened, e.at, days)
         }
     }
 

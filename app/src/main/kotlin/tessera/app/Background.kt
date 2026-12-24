@@ -22,7 +22,7 @@ import tessera.ui.Words
 class CheckJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean { graph.runInBackground { jobFinished(params, false) }; return true }
     // The next run finds whatever this one didn't, because nothing is saved until a check is whole.
-    override fun onStopJob(params: JobParameters) = false
+    override fun onStopJob(params: JobParameters): Boolean { graph.stopSearch(); return false }
 
     companion object {
         private const val ID = 1

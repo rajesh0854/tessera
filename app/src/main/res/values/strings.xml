@@ -4,4 +4,8 @@
     <string name="widget_wide">Worth a look, with access and data</string>
     <string name="widget_small">Worth a look</string>
     <string name="widget_text">How many apps are worth a look, in the design you chose</string>
+    <string name="widget_data">Data used today</string>
+    <string name="widget_data_text">What your phone has used since midnight</string>
+    <string name="widget_space">Space you can free up</string>
+    <string name="widget_space_text">What Optimize last found</string>
 </resources>

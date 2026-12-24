@@ -8,6 +8,15 @@ data class Prefs(
     val started: Boolean = false, val skippedUsage: Boolean = false,
     val alertNewApps: Boolean = true, val alertAccess: Boolean = true, val weekly: Boolean = true,
     val lastWeekly: Long = 0,
+    /** Days without being opened before an app counts as unused. */
+    val unusedDays: Int = Findings.UNUSED_DAYS,
+    val clean: CleanRules = CleanRules(),
+    /** Photos go to Android's bin first. Android 10 has no bin. */
+    val bin: Boolean = true,
+    /** The data widget counts mobile data only. */
+    val mobileOnly: Boolean = false,
+    /** What the last clean-up search found, for the widget. -1 before the first one. */
+    val canFree: Long = -1, val lookedAt: Long = 0,
 )
 
 data class SavedRule(val rule: WatchRule, val addedAt: Long, val on: Boolean = true)
@@ -94,6 +103,12 @@ class Store(private val dir: File) {
     fun kinds(): Map<String, Kind> = locked { read("kinds").mapNotNull { l -> val f = Lines.unpack(l); runCatching { f[0] to Kind.valueOf(f[1]) }.getOrNull() }.toMap() }
     fun setKind(pkg: String, kind: Kind?) = locked { write("kinds", (if (kind == null) kinds() - pkg else kinds() + (pkg to kind)).map { Lines.pack(it.key, it.value) }) }
 
+    /** What was found by looking at each photo, by the photo's key and size, so a changed file is looked at again. */
+    fun prints(): Map<String, Print> = locked { read("prints").mapNotNull { l -> runCatching { val f = l.split('\t'); f[0] to Print(f[1].takeIf { it != "-" }?.toLong(), f[2].toFloat()) }.getOrNull() }.toMap() }
+    fun savePrints(m: Map<String, Print>) = locked { write("prints", m.map { "${it.key}\t${it.value.hash ?: "-"}\t${it.value.sharp}" }) }
+    fun digests(): Map<String, String> = locked { read("digests").mapNotNull { l -> l.split('\t').takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap() }
+    fun saveDigests(m: Map<String, String>) = locked { write("digests", m.map { "${it.key}\t${it.value}" }) }
+
     fun rules(): List<SavedRule> = locked {
         read("rules").mapNotNull { l -> runCatching { val f = Lines.unpack(l); SavedRule(WatchRule(WatchRule.Who.valueOf(f[0]), f[1].toBooleanStrict(), Access.valueOf(f[2])), f[3].toLong(), f[4].toBooleanStrict()) }.getOrNull() }
     }
@@ -102,16 +117,21 @@ class Store(private val dir: File) {
     fun prefs(): Prefs = locked {
         val m = read("prefs").mapNotNull { l -> l.indexOf('=').takeIf { it > 0 }?.let { l.substring(0, it) to l.substring(it + 1) } }.toMap(); val d = Prefs()
         fun b(k: String, v: Boolean) = m[k]?.toBooleanStrictOrNull() ?: v
+        fun n(k: String, v: Int) = m[k]?.toIntOrNull()?.takeIf { it > 0 } ?: v
         Prefs(m["design"] ?: d.design, m["theme"] ?: d.theme, b("calm", d.calm), b("wallpaper", d.wallpaper), b("started", d.started), b("skippedUsage", d.skippedUsage),
-            b("alertNewApps", d.alertNewApps), b("alertAccess", d.alertAccess), b("weekly", d.weekly), m["lastWeekly"]?.toLongOrNull() ?: 0)
+            b("alertNewApps", d.alertNewApps), b("alertAccess", d.alertAccess), b("weekly", d.weekly), m["lastWeekly"]?.toLongOrNull() ?: 0,
+            n("unusedDays", d.unusedDays), CleanRules(m["cleanKinds"]?.split(',')?.mapNotNull { x -> Clutter.entries.firstOrNull { it.name == x } }?.toSet() ?: d.clean.kinds, Alike.entries.firstOrNull { it.name == m["alike"] } ?: d.clean.alike,
+                n("whatsappMonths", d.clean.whatsappMonths), n("largeMb", d.clean.largeMb), n("screenshotMonths", d.clean.screenshotMonths)), b("bin", d.bin), b("mobileOnly", d.mobileOnly), m["canFree"]?.toLongOrNull() ?: d.canFree, m["lookedAt"]?.toLongOrNull() ?: 0)
     }
     fun save(p: Prefs) = locked {
         write("prefs", listOf("design=${p.design}", "theme=${p.theme}", "calm=${p.calm}", "wallpaper=${p.wallpaper}", "started=${p.started}", "skippedUsage=${p.skippedUsage}",
-            "alertNewApps=${p.alertNewApps}", "alertAccess=${p.alertAccess}", "weekly=${p.weekly}", "lastWeekly=${p.lastWeekly}"))
+            "alertNewApps=${p.alertNewApps}", "alertAccess=${p.alertAccess}", "weekly=${p.weekly}", "lastWeekly=${p.lastWeekly}",
+            "unusedDays=${p.unusedDays}", "cleanKinds=${p.clean.kinds.sorted().joinToString(",")}", "alike=${p.clean.alike}", "whatsappMonths=${p.clean.whatsappMonths}", "largeMb=${p.clean.largeMb}", "screenshotMonths=${p.clean.screenshotMonths}",
+            "bin=${p.bin}", "mobileOnly=${p.mobileOnly}", "canFree=${p.canFree}", "lookedAt=${p.lookedAt}"))
     }
 
     /** "Delete history": the timeline, the last check and trusted apps go. Rules and looks stay. */
-    fun forget() = locked { for (n in listOf("snapshot", "events", "kept", "kinds")) file(n).delete() }
+    fun forget() = locked { for (n in listOf("snapshot", "events", "kept", "kinds", "prints", "digests")) file(n).delete() }
 
     private companion object { const val MAX_EVENTS = 5_000 }
 }
