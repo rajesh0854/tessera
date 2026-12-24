@@ -31,7 +31,7 @@ jobs:
           python3 -c 'import json; json.dump({"type":"service_account","project_id":"test","client_email":"a@b","private_key":open("/tmp/k.pem").read()}, open("/tmp/key.json","w"))'
           # A made-up name can't get a real certificate, so the last question, asked over https, is asked here without checking it.
           sudo bash server/install.sh guardian.localhost /tmp/key.json || echo "as expected, no real certificate"
-          systemctl is-active guardian caddy
+          systemctl is-active guardian caddy || { sudo journalctl -u caddy --no-pager | tail -30; exit 1; }
           test "$(curl -ksS https://guardian.localhost/v1/health)" = ok
           test "$(curl -ksS -o /dev/null -w '%{http_code}' https://guardian.localhost/other)" = 404
           sudo journalctl -u guardian --no-pager | tail -3 | tee /dev/stderr | grep -q "firebase on"

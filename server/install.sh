@@ -93,7 +93,13 @@ if command -v netfilter-persistent >/dev/null; then
   for p in 80 443; do iptables -C INPUT -p tcp --dport $p -m conntrack --ctstate NEW -j ACCEPT 2>/dev/null || iptables -I INPUT 1 -p tcp --dport $p -m conntrack --ctstate NEW -j ACCEPT; done
   netfilter-persistent save >/dev/null
 elif command -v ufw >/dev/null && ufw status | grep -q "Status: active"; then ufw allow 80,443/tcp >/dev/null; fi
-systemctl reload caddy || systemctl restart caddy
+caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile >/dev/null 2>&1 || { echo "Caddy doesn't accept its settings:"; caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile || true; exit 1; }
+# Right after it was installed, Caddy can still be starting and turn the first request away.
+for n in 1 2 3 4 5; do
+  systemctl restart caddy 2>/dev/null && break
+  [ $n = 5 ] && { echo "Caddy didn't start:"; journalctl -u caddy --no-pager -n 15; exit 1; }
+  systemctl reset-failed caddy; sleep 3
+done
 
 echo "4/4  Is it there?"
 for _ in $(seq 20); do curl -fsS http://127.0.0.1:8787/v1/health >/dev/null 2>&1 && break; sleep .5; done
