@@ -168,7 +168,7 @@ jobs:
     name: Two phones on API ${{ matrix.api }}
     needs: guardian-apk
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 55
     strategy:
       fail-fast: false
       matrix: { api: ["29", "33", "34", "36", "37.0"] }

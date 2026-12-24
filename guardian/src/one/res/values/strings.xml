@@ -1,4 +1,4 @@
 <resources>
-    <!-- A test copy with a name of its own, so that the two can be told apart in Android\s own lists. -->
+    <!-- A test copy with a name of its own, so that the two can be told apart in lists that Android shows. -->
     <string name="app_name">Guardian one</string>
 </resources>

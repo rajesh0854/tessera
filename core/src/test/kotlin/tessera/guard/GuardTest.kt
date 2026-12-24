@@ -69,6 +69,8 @@ class WatchTest {
     }
     @Test fun `a status goes out every hour and when the battery moves, unless it is switched off`() {
         var m = Memory(); val at = ArrayList<Int>(); for (i in 0..12) { val r = Watch.check(seen(t0 + i * h / 4, if (i < 6) 80 else 65), Sharing(), m); m = r.memory; if (r.notes.any { it.say == Say.STATUS }) at += i }; assertEquals(listOf(0, 4, 6, 10), at); assertTrue(Watch.check(seen(), Sharing(status = false), Memory()).notes.isEmpty())
+        // The parent has just allowed Android to say when the phone was used. The family shouldn't see "Not shared" for another hour.
+        val before = Watch.check(seen(used = null), Sharing(), Memory()); val after = Watch.check(seen(t0 + 60_000), Sharing(), before.memory); assertEquals("${t0 + 60_000}", after.notes.single().let { it["used"] }); assertTrue(Watch.check(seen(t0 + 120_000), Sharing(), after.memory).notes.isEmpty())
     }
     @Test fun `the same caller is told once an hour`() {
         val c = Caller(Sign.ABROAD, "PK", "567"); val a = Watch.call(c, t0, Sharing(), Memory()); assertEquals("PK", a.notes.single()["region"]); assertEquals(0, Watch.call(c, t0 + h / 2, Sharing(), a.memory).notes.size); assertEquals(1, Watch.call(c.copy(end = "111"), t0 + h / 2, Sharing(), a.memory).notes.size); assertEquals(1, Watch.call(c, t0 + h, Sharing(), a.memory).notes.size)

@@ -43,7 +43,7 @@ object Watch {
         if (s.apps != null && m.apps != null) for (a in s.apps.values.sortedBy { it.pkg }) { val was = m.apps[a.pkg]; val new = was == null && !a.system
             val why = when { share.screenApps && Power.ACCESSIBILITY in a.powers && (was == null || Power.ACCESSIBILITY !in was.powers) -> "screen"; new && share.fileApps && a.source == Source.FILE -> "file"; new && share.everyApp -> "new"; else -> null }
             if (why != null) out += Note(Say.APP, s.at, with = mapOf("app" to a.label, "why" to why)) }
-        if (share.status && (s.at - status >= STATUS_EVERY || (b != null && kotlin.math.abs(b - statusBattery) >= 10) || out.isNotEmpty() || s.at < status)) { out += status(s); status = s.at; statusBattery = b ?: -1 }
+        if (share.status && (s.at - status >= STATUS_EVERY || (b != null && kotlin.math.abs(b - statusBattery) >= 10) || (used != null && m.lastUsed == 0L) || out.isNotEmpty() || s.at < status)) { out += status(s); status = s.at; statusBattery = b ?: -1 }
         return Told(out, m.copy(toldLow = toldLow, toldUnused = toldUnused, apps = s.apps ?: m.apps, lastStatus = status, lastStatusBattery = statusBattery, lastUsed = used ?: m.lastUsed))
     }
     fun status(s: Seen) = Note(Say.STATUS, s.at, with = listOfNotNull(s.battery?.let { "battery" to "$it" }, "charging" to "${s.charging}", s.lastUsed?.let { "used" to "$it" }).toMap())
@@ -59,8 +59,8 @@ object Watch {
     }
 }
 
-/** Something that happened on the parent's phone, as Android's own log has it. */
-data class Act(val at: Long, val what: What, val pkg: String = "") { enum class What { UNLOCKED, LOCKED, TOUCHED, OPENED, CLOSED } }
+/** Something that happened on the parent's phone, as Android's own log has it. LIT and DARK are the screen, and OPENED also means that an app is back in front. */
+data class Act(val at: Long, val what: What, val pkg: String = "") { enum class What { UNLOCKED, LOCKED, TOUCHED, OPENED, CLOSED, LIT, DARK } }
 
 object Used {
     /** Nobody lets a phone ring this long. A call screen that stays up longer means that somebody answered. */
@@ -70,17 +70,32 @@ object Used {
      * The last moment a person used the phone. A screen that lights up by itself for a message, an alarm or a missed call
      * doesn't count, and a call that was answered without unlocking does. [phoneApps] are the apps that show calls.
      * Null when nothing in [acts] tells.
+     *
+     * Many parents have no screen lock, and then Android never says that somebody unlocked. What tells then is how the screen
+     * came on: an app that wasn't in front before means that the app lit it, and a screen that went dark again after exactly
+     * [timeout] was touched by nobody, as when the power comes back. [lit] is the screen right now.
      */
-    fun last(acts: List<Act>, now: Long, phoneApps: Set<String>): Long? {
-        var last: Long? = null; var locked: Boolean? = null; val open = HashMap<String, Long>(); fun used(t: Long) { if (t <= now && t > (last ?: 0)) last = t }
-        for (a in acts.sortedBy { it.at }) when (a.what) {
-            Act.What.UNLOCKED -> { locked = false; used(a.at) }
+    fun last(acts: List<Act>, now: Long, phoneApps: Set<String>, lit: Boolean = false, timeout: Long? = null): Long? {
+        val all = acts.sortedBy { it.at }; val opened = all.filter { it.what == Act.What.OPENED }; val lights = all.filter { it.what == Act.What.LIT }
+        var last: Long? = null; val open = HashMap<String, Long>(); fun used(t: Long) { if (t <= now && t > (last ?: 0)) last = t }
+        var locked: Boolean? = null; var on: Boolean? = null; var onAt = 0L; var top: String? = null; var front: String? = null; var wakers = emptySet<String>(); var somebody = false
+        fun leftAlone(until: Long) = timeout != null && until - onAt in timeout - 1500..timeout + 2500
+        for (a in all) when (a.what) {
+            Act.What.UNLOCKED -> { locked = false; somebody = true; used(a.at) }
             Act.What.LOCKED -> { if (locked == false) used(a.at); locked = true }
-            Act.What.TOUCHED -> if (locked != true) used(a.at)
-            Act.What.OPENED -> { if (locked != true) used(a.at); if (a.pkg in phoneApps) open.putIfAbsent(a.pkg, a.at) }
+            Act.What.TOUCHED -> if (locked != true) { somebody = true; used(a.at) }
+            Act.What.LIT -> { if (on != true) { onAt = a.at; somebody = false; val before = top
+                wakers = opened.filter { it.pkg != before && (it.at - a.at in -3000L..1500L && before != null || it.pkg in phoneApps && it.at - a.at in -5000L..5000L) }.map { it.pkg }.toSet() }; on = true }
+            Act.What.DARK -> { if (on == true && locked != true && (somebody || wakers.isEmpty() && !leftAlone(a.at))) used(a.at); on = false; top = front }
+            Act.What.OPENED -> { if (a.pkg in phoneApps) open.putIfAbsent(a.pkg, a.at)
+                val coming = on == false && lights.any { it.at - a.at in 0L..3000L }
+                // Nobody opens an app on a dark screen, and what an app that lit the screen brings along isn't a person either.
+                if (locked != true && !coming && on != false && a.pkg !in wakers && (on == null || a.pkg != top || somebody)) { somebody = true; used(a.at) }
+                if (on != false) front = a.pkg }
             Act.What.CLOSED -> open.remove(a.pkg)?.let { if (a.at - it >= ANSWERED) used(a.at) }
         }
         for (t in open.values) if (now - t >= ANSWERED) used(now)
+        if (lit && locked != true && (on != true || somebody || wakers.isEmpty() && timeout != null && now - onAt > timeout + 2500)) used(now)
         return last
     }
 }

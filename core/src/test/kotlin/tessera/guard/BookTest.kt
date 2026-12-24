@@ -20,6 +20,20 @@ class UsedTest {
         assertNull(last(), "Nothing known"); assertNull(last(a(5, Act.What.LOCKED), a(6, Act.What.OPENED, "clock"), a(7, Act.What.TOUCHED, "clock"))); assertEquals(30, last(a(5, Act.What.OPENED, "x"), a(30, Act.What.TOUCHED, "x")), "A phone without a lock screen")
     }
     @Test fun `a call answered without unlocking counts`() { assertEquals(304, last(a(0, Act.What.LOCKED), a(300, Act.What.OPENED, "dialer"), a(304, Act.What.CLOSED, "dialer"))); assertEquals(600, last(a(0, Act.What.LOCKED), a(590, Act.What.OPENED, "dialer")), "Still talking"); assertNull(last(a(0, Act.What.LOCKED), a(300, Act.What.OPENED, "clock"), a(320, Act.What.CLOSED, "clock")), "An alarm nobody turned off") }
+
+    /** What five versions of Android really logged on phones without a screen lock, in seconds. */
+    private fun log(lit: Boolean, now: Int, text: String) = Used.last(text.trim().trimEnd(';').split(";").map { val (t, w, p) = (it.trim() + " -").split(" "); Act(T0 + t.toInt() * 1000L, Act.What.valueOf(w), if (p == "-") "" else p) }, T0 + now * 1000L, dialer, lit, 30_000)?.let { (it - T0) / 1000 }
+    private val day = "10 LIT; 10 OPENED home; 40 OPENED chat; 50 OPENED home; 100 DARK;"
+    @Test fun `without a screen lock a missed call, an alarm and the power coming back don't count`() {
+        assertEquals(100, log(false, 9000, day))
+        val old = "$day 500 OPENED dialer; 501 CLOSED dialer; 501 OPENED dialer; 501 LIT; 510 CLOSED dialer; 510 OPENED home;"; assertEquals(100, log(false, 9000, "$old 548 DARK"), "Android 10 to 14"); assertEquals(100, log(true, 520, old), "Still lit after it rang")
+        val new = "$day 102 OPENED sheet; 102 OPENED home; 500 OPENED home; 500 LIT; 501 OPENED dialer; 505 CLOSED dialer; 505 OPENED home;"; assertEquals(100, log(false, 9000, "$new 543 DARK"), "Android 16 and 17"); assertEquals(100, log(true, 503, new.substringBefore("505")), "Ringing right now")
+        assertEquals(100, log(false, 9000, "$day 500 OPENED home; 500 LIT; 501 OPENED clock; 560 OPENED home; 600 DARK"), "An alarm"); assertEquals(100, log(false, 9000, "$day 500 OPENED home; 500 LIT; 530 DARK"), "The power came back"); assertEquals(100, log(true, 510, "$day 500 OPENED home; 500 LIT"), "The power came back just now")
+    }
+    @Test fun `without a screen lock a person still counts`() {
+        assertEquals(506, log(false, 9000, "$day 500 OPENED home; 500 LIT; 506 DARK"), "Looked at the time and put it away"); assertEquals(570, log(false, 9000, "$day 500 OPENED home; 500 LIT; 570 DARK"), "Read something for a while"); assertEquals(540, log(true, 540, "$day 500 OPENED home; 500 LIT"), "Reading right now")
+        assertEquals(700, log(false, 9000, "$day 500 OPENED dialer; 501 LIT; 510 CLOSED dialer; 510 OPENED home; 520 OPENED chat; 700 DARK"), "Missed the call, then wrote back"); assertEquals(640, log(false, 9000, "$day 500 OPENED dialer; 501 LIT; 640 CLOSED dialer; 640 OPENED home; 650 DARK"), "Answered the call"); assertEquals(530, log(false, 9000, "$day 500 OPENED home; 500 LIT; 502 OPENED chat; 530 DARK"), "Opened an app at once")
+    }
 }
 
 class BookTest {

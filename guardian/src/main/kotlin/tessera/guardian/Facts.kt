@@ -1,6 +1,5 @@
 package tessera.guardian
 
-import android.app.KeyguardManager
 import android.app.NotificationManager
 import android.app.role.RoleManager
 import android.app.usage.UsageEvents
@@ -38,12 +37,11 @@ class Facts(private val c: Context) {
     /** Null without usage access. Only times are kept, never which app it was. */
     private fun lastUsed(lastKnown: Long, now: Long): Long? {
         if (!reader.hasUsageAccess()) return null
-        if (c.getSystemService(PowerManager::class.java).isInteractive && !c.getSystemService(KeyguardManager::class.java).isKeyguardLocked) return now
         val events = c.getSystemService(UsageStatsManager::class.java).queryEvents(now - 4 * PhoneReader.DAY, now) ?: return lastKnown.takeIf { it > 0 }
         val out = ArrayList<Act>(); val e = UsageEvents.Event()
-        while (events.getNextEvent(e)) out += Act(e.timeStamp, when (e.eventType) { UsageEvents.Event.KEYGUARD_HIDDEN -> Act.What.UNLOCKED; UsageEvents.Event.KEYGUARD_SHOWN -> Act.What.LOCKED; UsageEvents.Event.USER_INTERACTION -> Act.What.TOUCHED; UsageEvents.Event.ACTIVITY_RESUMED -> Act.What.OPENED; UsageEvents.Event.ACTIVITY_PAUSED -> Act.What.CLOSED; else -> continue }, e.packageName.orEmpty())
+        while (events.getNextEvent(e)) out += Act(e.timeStamp, when (e.eventType) { UsageEvents.Event.KEYGUARD_HIDDEN -> Act.What.UNLOCKED; UsageEvents.Event.KEYGUARD_SHOWN -> Act.What.LOCKED; UsageEvents.Event.USER_INTERACTION -> Act.What.TOUCHED; UsageEvents.Event.ACTIVITY_RESUMED -> Act.What.OPENED; UsageEvents.Event.ACTIVITY_PAUSED -> Act.What.CLOSED; UsageEvents.Event.SCREEN_INTERACTIVE -> Act.What.LIT; UsageEvents.Event.SCREEN_NON_INTERACTIVE -> Act.What.DARK; else -> continue }, e.packageName.orEmpty())
         // Android forgets single events after some days. What was known before still holds then, because nothing newer happened.
-        return Used.last(out, now, phoneApps())?.coerceAtLeast(lastKnown.takeIf { it <= now } ?: 0) ?: lastKnown.takeIf { it in 1..now } ?: reader.lastOpened(now)?.values?.filter { it <= now }?.maxOrNull()
+        return Used.last(out, now, phoneApps(), c.getSystemService(PowerManager::class.java).isInteractive, Settings.System.getLong(c.contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, 0).takeIf { it > 0 })?.coerceAtLeast(lastKnown.takeIf { it <= now } ?: 0) ?: lastKnown.takeIf { it in 1..now } ?: reader.lastOpened(now)?.values?.filter { it <= now }?.maxOrNull()
     }
     private fun phoneApps() = setOfNotNull(c.getSystemService(TelecomManager::class.java)?.defaultDialerPackage, c.getSystemService(TelecomManager::class.java)?.systemDialerPackage, "com.android.incallui", "com.samsung.android.incallui")
 

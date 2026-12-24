@@ -54,6 +54,12 @@ def must(name, body):
     if len(bad) > n: service(False); print("Stopped here, because the two copies aren't a pair."); sys.exit(1)
 def device(pkg): return re.sub(r"\s+", " ", sh(f"dumpsys package {pkg}"))
 
+hands_step = step
+def step(name, body):
+    """The same, and after a failure what the two apps wrote down."""
+    n = len(bad); hands_step(name, body)
+    if len(bad) > n: print("\n".join("        " + l[:240] for l in adb("logcat", "-d", "-s", "guardian:V", "AndroidRuntime:E").splitlines()[-14:]), flush=True)
+
 # ---- The build for everyone, before there is a service ----
 def without_service():
     show("tessera.guardian"); need("Look out for each other", 25); shot("start"); tap("I look out for someone"); type_in("Your name", "Ravi", hide=False); shot("name"); tap("Continue"); need("Who do you look out for?"); need("The alert service isn’t running yet"); shot("empty")
@@ -72,10 +78,10 @@ def allow():
     if API >= 33: allow_for("Show notices"); tap("Allow", exact=True); time.sleep(1)
     allow_for("Check unknown calls"); shot("allow-calls")
     if find("Guardian one", True): tap("Guardian one", exact=True)
-    tap(next(x for x in ["Set as default", "SET AS DEFAULT", "Yes", "Allow"] if find(x, True)), exact=True); time.sleep(1.5); h = sh("cmd role get-role-holders android.app.role.CALL_SCREENING") if API >= 30 else sh("dumpsys role"); assert P in h, h[:400]
+    tap(next(x for x in ["Set as default", "SET AS DEFAULT", "Yes", "Allow"] if find(x, True)), exact=True); time.sleep(1.5); h = sh("dumpsys role"); assert re.search(r"CALL_SCREENING(?:(?!app\.role\.).)*?" + re.escape(P), h, re.S), h[:600]
     sh(f"appops set {P} GET_USAGE_STATS allow; appops set {P} SYSTEM_ALERT_WINDOW allow; dumpsys deviceidle whitelist +{P}"); home(); show(P); top(); need("Your phone is ready"); shot("ready"); tap("Done", scroll=True); need("Call me"); shot("parent")
 def both_see_it():
-    show(F); need("Heard from", 20); need("Battery")
+    show(F); need("Heard from", 20); need("100%"); assert not find("Not shared"), words()[:400]
     if API >= 33: need("Alerts are off"); shot("family-alerts-off"); tap("Turn on alerts"); tap("Allow", exact=True); time.sleep(1); assert not find("Alerts are off"), words()[:400]
     shot("family-calm"); n = " ".join(notes(P)); assert "Ravi looks out for you" in n, n; show(P); tap("What was sent", scroll=True); need("You joined", 10); shot("sent"); back()
 
@@ -91,7 +97,7 @@ def unknown_call(number, title, who):
 def foreign_call(): unknown_call("+923001234567", "Unknown call from Pakistan", "foreign"); n = told("Unknown call from Pakistan"); assert any("ends in 567" in x for x in n), n
 def known_caller():
     uri = "content://com.android.contacts"; sh(f"content insert --uri {uri}/raw_contacts --bind account_type:n: --bind account_name:n:"); i = re.findall(r"_id=(\d+)", sh(f"content query --uri {uri}/raw_contacts --projection _id"))[-1]
-    sh(f"content insert --uri {uri}/data --bind raw_contact_id:i:{i} --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:+447700900123"); time.sleep(2); home(); before = len(log("call sign=")); adb("emu", "gsm", "call", "+447700900123"); time.sleep(5); adb("emu", "gsm", "cancel", "+447700900123"); time.sleep(1); assert P in sh("dumpsys role") if API >= 29 else True; assert len(log("call sign=")) == before, "A call from a contact was shown to the app"
+    sh(f"content insert --uri {uri}/data --bind raw_contact_id:i:{i} --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:+447700900123"); time.sleep(2); home(); before = len(log("call sign=")); adb("emu", "gsm", "call", "+447700900123"); time.sleep(5); adb("emu", "gsm", "cancel", "+447700900123"); time.sleep(1); assert P in sh("dumpsys role") if API >= 29 else True; assert len(log("call sign=")) == before, "A call from a contact was shown to the app: " + sh("content query --uri content://com.android.contacts/phone_lookup/+447700900123 --projection _id:number")
 def file_app():
     adb("push", "bait/build/outputs/apk/debug/bait-debug.apk", "/data/local/tmp/bait.apk"); out = sh("pm install -i com.google.android.packageinstaller /data/local/tmp/bait.apk"); assert "Success" in out, out; home(); round(P); told("Amma installed Quick Help from a file")
 def screen_reader():
@@ -99,7 +105,7 @@ def screen_reader():
 def idle(): round(P); time.sleep(2); return int(re.findall(r"idle=(\d+)", log("looked")[-1])[0])
 def last_used():
     """A dark phone counts as unused, and a missed call doesn't change that."""
-    home(); assert idle() == 0; sh("input keyevent 223"); time.sleep(75); a = idle(); assert a >= 1, a; adb("emu", "gsm", "call", "+15550100200"); time.sleep(6); adb("emu", "gsm", "cancel", "+15550100200"); time.sleep(8); sh("input keyevent 223"); time.sleep(3); b = idle(); sh("input keyevent 224; wm dismiss-keyguard"); time.sleep(2); assert b >= a, f"A missed call counted as use: {a} then {b} min"; assert idle() == 0
+    show(P); assert idle() == 0; home(); sh("input keyevent 223"); time.sleep(75); a = idle(); assert a >= 1, a; adb("emu", "gsm", "call", "+15550100200"); time.sleep(6); adb("emu", "gsm", "cancel", "+15550100200"); time.sleep(8); sh("input keyevent 223"); time.sleep(3); b = idle(); sh("input keyevent 224; wm dismiss-keyguard"); show(P); time.sleep(1); assert b >= a, f"A missed call counted as use: {a} then {b} min"; assert idle() == 0
 def quiet_phone():
     """The whole way of the inactivity alert. Nobody can wait 12 hours here, so the limit in the app's own file is set to none."""
     adb("root"); time.sleep(3); adb("wait-for-device"); adb("reverse", "tcp:8787", "tcp:8787"); f = f"/data/data/{P}/files/book"; sh("input keyevent 223"); time.sleep(70); sh(f"am force-stop {P}"); assert "sharing" in sh(f"cat {f}"); adb("pull", f, "/tmp/book"); t = open("/tmp/book", encoding="utf-8").read(); assert "\nsharing\ttrue\t15\ttrue\t12\t" in t, t[:300]; open("/tmp/book", "w", encoding="utf-8").write(t.replace("\nsharing\ttrue\t15\ttrue\t12\t", "\nsharing\ttrue\t15\ttrue\t0\t")); adb("push", "/tmp/book", "/data/local/tmp/book")
@@ -109,7 +115,7 @@ def quiet_phone():
 
 # ---- The parent decides ----
 def pause():
-    show(P); [back() for _ in range(2) if not find("Settings")]; tap("Pause", scroll=True, exact=True); need("Pause for how long?"); shot("pause"); tap("1 hour"); need("Paused", 10); told("Amma paused sharing"); home(); sh("dumpsys battery unplug; dumpsys battery set level 9"); round(P); round(F); assert not log("got LOW battery=9") and "9%" not in " ".join(notes(F)); sh("dumpsys battery reset"); assert any("Paused" in x for x in notes(P))
+    show(P); [back() for _ in range(2) if not find("Settings")]; tap("Pause", scroll=True, exact=True); need("Pause for how long?"); shot("pause"); tap("1 hour"); time.sleep(1.5); top(); need("Paused", 10); told("Amma paused sharing"); home(); sh("dumpsys battery unplug; dumpsys battery set level 9"); round(P); round(F); assert not log("got LOW battery=9") and "9%" not in " ".join(notes(F)); sh("dumpsys battery reset"); assert any("Paused" in x for x in notes(P))
     show(F); need("Paused until", 15); shot("family-paused"); show(P); top(); tap("Turn it on now"); time.sleep(3); told("Amma is sharing again")
 def offline():
     service(False); show(P); top(); time.sleep(9); tap("Call me. Tells"); need("Not sent yet", 25); shot("not-sent"); n = len(log("got CALL_ME")); service(True); home(); sh(f"cmd jobscheduler run -f {P} 2"); time.sleep(3)
@@ -137,7 +143,7 @@ def simple_home():
     if find("Guardian one", True): tap("Guardian one", exact=True)
     elif find("Simple home screen", True): tap("Simple home screen", exact=True)
     tap(next(x for x in ["Set as default", "SET AS DEFAULT", "Yes", "Allow"] if find(x, True)), exact=True); time.sleep(2); home(); need("All apps", 15); shot("simple-home"); n = len(log("pressed")); time.sleep(7); tap("Call me", exact=True); time.sleep(3); assert len(log("pressed")) > n
-    tap("All apps"); need("Settings"); shot("all-apps"); back(); show(P); [back() for _ in range(2) if not find("Go back to my old")]; tap("Go back to my old home screen"); time.sleep(3); home(); time.sleep(2); assert not find("All apps", True), "The simple home screen stayed"
+    tap("All apps"); need("Calendar"); shot("all-apps"); assert scroll_to("Settings"), "Settings isn't in the list"; back(); show(P); [back() for _ in range(2) if not find("Go back to my old")]; tap("Go back to my old home screen"); time.sleep(3); home(); time.sleep(2); assert not find("All apps", True), "The simple home screen stayed"
 def looks(d):
     show(F); [back() for _ in range(3) if not find("Settings", True)]; tap("Settings", exact=True); tap(d, exact=True, scroll=True); time.sleep(1); back(); time.sleep(1); shot(f"family-{d.lower()}"); show(P); [back() for _ in range(3) if not find("Settings", True)]; top(); tap("Settings", exact=True); tap(d, exact=True, scroll=True); time.sleep(1); back(); time.sleep(1); shot(f"parent-{d.lower()}")
 def big_text(): sh("settings put system font_scale 1.5"); show(P); top(); shot("parent-large"); show(F); shot("family-large"); sh("settings put system font_scale 1.0"); time.sleep(2)
