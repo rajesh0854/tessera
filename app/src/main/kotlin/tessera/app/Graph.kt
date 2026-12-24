@@ -181,6 +181,7 @@ class Graph(private val context: Context) : Host {
     }
     private fun next() {
         val w = window; if (waitingFiles.isEmpty() || w == null) { if (removed > 0) session.message = if (session.prefs.bin) "${Words.plural(removed, "file")} moved to the bin. The space comes back when the bin is emptied." else "${Words.plural(removed, "file")} deleted, ${Words.size(freed)} freed"; return }
+        if (Build.VERSION.SDK_INT < 30) return
         asked = waitingFiles.take(500); waitingFiles = waitingFiles.drop(500); val uris = asked.map(media::uri); val r = context.contentResolver
         w.confirm(if (session.prefs.bin) MediaStore.createTrashRequest(r, uris, true) else MediaStore.createDeleteRequest(r, uris))
     }
