@@ -1,6 +1,6 @@
 name: Build and test
 on:
-  push: { branches: [main, version-2] }
+  push: { branches: [main, "version-2*"] }
   pull_request:
   workflow_dispatch:
 permissions: { contents: read }
