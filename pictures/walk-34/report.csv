@@ -1,0 +1,50 @@
+﻿App,App ID,Worth a look,Built in,Where it came from,Installed,Last updated,Last opened,Location,Camera,Microphone,Contacts,SMS,Photos,Activity,Nearby,High-power access,"Sent in 7 days, bytes","Received in 7 days, bytes","Used off screen in 7 days, bytes"
+Calendar,com.google.android.calendar,,Yes,Came with the phone,,2024-07-11,No record,"Asked, not allowed",Never asks,Never asks,Allowed,Never asks,Never asks,Never asks,Never asks,,,,
+Camera,com.android.camera2,,Yes,Came with the phone,,2024-07-11,No record,"Asked, not allowed",While in use,While in use,Never asks,Never asks,Never asks,Never asks,Never asks,,,,
+Chrome,com.android.chrome,,Yes,Came with the phone,,2024-07-11,No record,"While in use, precise","Asked, not allowed","Asked, not allowed","Asked, not allowed",Never asks,"Asked, not allowed",Never asks,"Asked, not allowed",,,,
+Clock,com.google.android.deskclock,,Yes,Came with the phone,,2024-07-11,No record,Never asks,Never asks,Never asks,Never asks,Never asks,Never asks,Never asks,Never asks,,,,
+Contacts,com.google.android.contacts,,Yes,Came with the phone,,2024-07-11,No record,Never asks,Never asks,Never asks,Allowed,Never asks,Never asks,Never asks,Never asks,,,,
+Drive,com.google.android.apps.docs,,Yes,Came with the phone,,2024-07-11,No record,Never asks,"Asked, not allowed",Never asks,"Asked, not allowed",Never asks,"Asked, not allowed",Never asks,Never asks,,,,
+Files,com.google.android.documentsui,,Yes,Came with the phone,,2024-07-11,2026-12-24,Never asks,Never asks,Never asks,Never asks,Never asks,Never asks,Never asks,Never asks,,,,
+Gmail,com.google.android.gm,,Yes,Came with the phone,,2024-07-11,No record,Never asks,"Asked, not allowed","Asked, not allowed",Allowed,Never asks,"Asked, not allowed",Never asks,Never asks,,6632,9406,8148
+Google,com.google.android.googlequicksearchbox,,Yes,Came with the phone,,2024-07-11,No record,"All the time, approximate","Asked, not allowed",While in use,Allowed,Allowed,"Asked, not allowed","Asked, not allowed",Allowed,,626557,76429295,0
+Maps,com.google.android.apps.maps,,Yes,Came with the phone,,2024-07-11,No record,"Asked, not allowed","Asked, not allowed","Asked, not allowed","Asked, not allowed",Never asks,"Asked, not allowed","Asked, not allowed","Asked, not allowed",,,,
+Messages,com.google.android.apps.messaging,,Yes,Came with the phone,,2024-07-11,No record,"Asked, not allowed",While in use,While in use,Allowed,Allowed,Allowed,Never asks,Never asks,,566360,32369734,0
+Phone,com.google.android.dialer,,Yes,Came with the phone,,2024-07-11,No record,"Asked, not allowed",While in use,While in use,Allowed,Allowed,Never asks,Never asks,"Asked, not allowed",,,,
+Photos,com.google.android.apps.photos,,Yes,Came with the phone,,2024-07-11,No record,"Asked, not allowed",Never asks,Never asks,"Asked, not allowed",Never asks,Allowed,Never asks,Never asks,,,,
+Pixel Launcher,com.google.android.apps.nexuslauncher,,Yes,Came with the phone,,2024-07-11,2026-12-24,Never asks,Never asks,Never asks,Never asks,Never asks,Never asks,Never asks,Never asks,Reads your notifications,,,
+Settings,com.android.settings,,Yes,Came with the phone,,2024-07-11,2026-12-24,"While in use, precise",While in use,Never asks,Allowed,Never asks,Allowed,Never asks,Allowed,,,,
+SIM Toolkit,com.android.stk,,Yes,Came with the phone,,2024-07-11,No record,Never asks,Never asks,Never asks,Never asks,Never asks,Never asks,Never asks,Never asks,,,,
+Tessera,tessera.app,,,Android doesn’t say where it came from,2026-12-24,2026-12-24,2026-12-24,Never asks,Never asks,Never asks,Never asks,Never asks,"Asked, not allowed",Never asks,Never asks,,,,
+Tessera fixture,tessera.fixture,,,Android doesn’t say where it came from,2026-12-24,2026-12-24,2026-12-24,"Asked, not allowed",While in use,"Asked, not allowed","Asked, not allowed","Asked, not allowed","Asked, not allowed","Asked, not allowed","Asked, not allowed",,461310,51387521,0
+YouTube,com.google.android.youtube,,Yes,Came with the phone,,2024-07-11,No record,"Asked, not allowed","Asked, not allowed","Asked, not allowed","Asked, not allowed",Never asks,"Asked, not allowed",Never asks,Never asks,,8605,20623,29228
+YouTube Music,com.google.android.apps.youtube.music,,Yes,Came with the phone,,2024-07-11,No record,Never asks,Never asks,"Asked, not allowed",Never asks,Never asks,Never asks,Never asks,Never asks,,48179,92803,140982
+Android Accessibility Suite,com.google.android.marvin.talkback,,Yes,Came with the phone,,2024-07-11,No record,Never asks,Never asks,"Asked, not allowed",Never asks,Never asks,Never asks,Never asks,Allowed,,,,
+Android Auto,com.google.android.projection.gearhead,,Yes,Came with the phone,,2024-07-11,No record,"While in use, precise",Never asks,While in use,Allowed,Allowed,Never asks,Never asks,Allowed,,,,
+Android Services Library,com.google.android.ext.services,,Yes,Came with the phone,,,No record,"While in use, approximate",Never asks,Never asks,Never asks,Never asks,Never asks,Never asks,Never asks,,,,
+Android System,android,,Yes,Came with the phone,,2024-07-11,No record,Never asks,Never asks,Never asks,Allowed,Never asks,Never asks,Never asks,Never asks,,,,
+Android System Intelligence,com.google.android.as,,Yes,Came with the phone,,2024-07-11,No record,"All the time, approximate",While in use,While in use,Allowed,Allowed,Allowed,Never asks,Allowed,Reads your notifications,3776,14225,0
+Bluetooth,com.google.android.bluetooth,,Yes,Came with the phone,,,No record,"While in use, precise",Never asks,Never asks,Allowed,Allowed,Never asks,Never asks,Allowed,,,,
+Bluetooth MIDI Service,com.android.bluetoothmidiservice,,Yes,Came with the phone,,2024-07-11,No record,Never asks,Never asks,Never asks,Never asks,Never asks,Never asks,Never asks,Allowed,,,,
+Cell Broadcast Service,com.google.android.cellbroadcastservice,,Yes,Came with the phone,,,No record,"While in use, precise",Never asks,Never asks,Never asks,Allowed,Never asks,Never asks,Never asks,,,,
+Companion Device Manager,com.android.companiondevicemanager,,Yes,Came with the phone,,2024-07-11,No record,"All the time, precise",Never asks,Never asks,Never asks,Never asks,Never asks,Never asks,Allowed,,,,
+Contacts Storage,com.android.providers.contacts,,Yes,Came with the phone,,2024-07-11,No record,Never asks,Never asks,Never asks,Allowed,Never asks,Never asks,Never asks,Never asks,,,,
+Data Restore Tool,com.google.android.apps.restore,,Yes,Came with the phone,,2024-07-11,No record,Never asks,Never asks,Never asks,Allowed,Never asks,Never asks,Never asks,"Asked, not allowed",,,,
+Emergency information,com.android.emergency,,Yes,Came with the phone,,2024-07-11,No record,Never asks,Never asks,Never asks,Allowed,Never asks,Never asks,Never asks,Never asks,,,,
+Fused Location,com.android.location.fused,,Yes,Came with the phone,,2024-07-11,No record,"All the time, precise",Never asks,Never asks,Never asks,Never asks,Never asks,Never asks,Never asks,,,,
+Gboard,com.google.android.inputmethod.latin,,Yes,Came with the phone,,2024-07-11,No record,Never asks,"Asked, not allowed","Asked, not allowed","Asked, not allowed",Never asks,"Asked, not allowed",Never asks,Never asks,Keyboard,303445,40153062,7465795
+Google Play services,com.google.android.gms,,Yes,Came with the phone,,2024-07-11,No record,"All the time, precise",While in use,While in use,Allowed,Allowed,Allowed,Allowed,Allowed,,,,
+Google Services Framework,com.google.android.gsf,,Yes,Came with the phone,,2024-07-11,No record,Never asks,Never asks,Never asks,Allowed,Never asks,Never asks,Never asks,Never asks,,,,
+MmsService,com.android.mms.service,,Yes,Came with the phone,,2024-07-11,No record,Never asks,Never asks,Never asks,Never asks,Allowed,Never asks,Never asks,Never asks,,,,
+Network manager,com.google.android.networkstack,,Yes,Came with the phone,,2024-07-11,No record,"While in use, precise",Never asks,Never asks,Never asks,Never asks,Never asks,Never asks,Never asks,,,,
+Nfc Service,com.android.nfc,,Yes,Came with the phone,,2024-07-11,No record,Never asks,Never asks,Never asks,Allowed,Never asks,Never asks,Never asks,Allowed,,,,
+Phone and Messaging Storage,com.android.providers.telephony,,Yes,Came with the phone,,2024-07-11,No record,Never asks,Never asks,Never asks,Never asks,Allowed,Never asks,Never asks,Never asks,,,,
+Phone Calls,com.android.server.telecom,,Yes,Came with the phone,,2024-07-11,No record,Never asks,Never asks,Never asks,Allowed,Allowed,Never asks,Never asks,Never asks,,,,
+Phone Services,com.android.phone,,Yes,Came with the phone,,2024-07-11,No record,"While in use, precise",Never asks,While in use,Allowed,Allowed,Never asks,Never asks,Allowed,,,,
+Print Spooler,com.android.printspooler,,Yes,Came with the phone,,2024-07-11,No record,"While in use, precise",Never asks,Never asks,Never asks,Never asks,Never asks,Never asks,Never asks,,,,
+Shell,com.android.shell,,Yes,Came with the phone,,2024-07-11,No record,"All the time, precise",While in use,While in use,Allowed,Allowed,Only photos you picked,Allowed,Allowed,,,,
+Speech Services by Google,com.google.android.tts,,Yes,Came with the phone,,2024-07-11,No record,Never asks,Never asks,While in use,Never asks,Never asks,Never asks,Never asks,Never asks,Keyboard,,,
+System UI,com.android.systemui,,Yes,Came with the phone,,2024-07-11,No record,Never asks,While in use,While in use,Allowed,Never asks,Never asks,Never asks,Allowed,,,,
+Tags,com.google.android.tag,,Yes,Came with the phone,,2024-07-11,No record,Never asks,Never asks,Never asks,Allowed,Never asks,"Asked, not allowed",Never asks,Never asks,,,,
+Tethering,com.google.android.networkstack.tethering,,Yes,Came with the phone,,,No record,Never asks,Never asks,Never asks,Never asks,Never asks,Never asks,Never asks,Allowed,,,,
+Wireless emergency alerts,com.google.android.cellbroadcastreceiver,,Yes,Came with the phone,,,No record,Never asks,Never asks,Never asks,Never asks,Allowed,Never asks,Never asks,Allowed,,,,
