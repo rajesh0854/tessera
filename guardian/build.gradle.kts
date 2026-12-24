@@ -33,6 +33,8 @@ dependencies {
     implementation(project(":ui"))
     implementation(project(":reader"))
     implementation("androidx.activity:activity-compose:1.12.2")
+    // Google's libraries bring a very old one along, in which asking for a permission doesn't work.
+    implementation("androidx.fragment:fragment:1.8.9")
     implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
     implementation("com.google.firebase:firebase-messaging")
     implementation("com.android.billingclient:billing:9.2.1")
