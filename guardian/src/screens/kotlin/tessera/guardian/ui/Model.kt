@@ -21,7 +21,9 @@ import tessera.ui.Design
 @Immutable data class AppTile(val pkg: String, val label: String)
 
 /** Things Android has to allow on the parent's phone, and whether it does right now. */
-@Immutable data class Allowed(val notices: Boolean = false, val usage: Boolean = false, val calls: Boolean = false, val overlay: Boolean = false, val battery: Boolean = false, val hasCalls: Boolean = true)
+@Immutable data class Allowed(val notices: Boolean = false, val usage: Boolean = false, val calls: Boolean = false, val overlay: Boolean = false, val battery: Boolean = false, val hasCalls: Boolean = true,
+    /** Android 10 shows this app the calls of people in the contacts too, without saying so. Newer ones keep those to themselves. */
+    val strangersOnly: Boolean = true)
 enum class Ask { NOTICES, USAGE, CALLS, OVERLAY, BATTERY, HOME }
 
 enum class Unlock { UNKNOWN, LOCKED, PENDING, UNLOCKED }
@@ -85,7 +87,7 @@ val LocalG = staticCompositionLocalOf<GHere> { error("Not inside the app") }
 /** Every sentence about a note, once, so a notification and a screen never say it differently. */
 object GWords {
     fun country(region: String?): String? = region?.let { java.util.Locale("", it).getDisplayCountry(java.util.Locale.getDefault()) }?.takeIf { it.isNotEmpty() }
-    fun caller(sign: String?, region: String?) = when (sign) { "HIDDEN" -> "Call from a hidden number"; "FAILED" -> "The network couldn’t confirm this number"; "ABROAD" -> "Unknown call from ${country(region) ?: "another country"}"; else -> "Call from an unknown number" }
+    fun caller(sign: String?, region: String?) = when (sign) { "HIDDEN" -> "Call from a hidden number"; "FAILED" -> "The network couldn’t confirm this number"; "ABROAD" -> "Call from ${country(region) ?: "another country"}"; else -> "Call from an unknown number" }
     fun title(n: Note, who: String): String = when (n.say) {
         Say.CALL_ME -> "$who wants you to call"
         Say.CALL -> caller(n["sign"], n["region"])

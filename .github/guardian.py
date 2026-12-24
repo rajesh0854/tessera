@@ -94,7 +94,7 @@ def low_battery():
 def unknown_call(number, title, who):
     home(); before = len(log("call sign=")); adb("emu", "gsm", "call", number); time.sleep(5); l = log("call sign=")[before:]; shot("call-" + who); seen = "Tessera Guardian warning" in sh("dumpsys window windows"); adb("emu", "gsm", "cancel", number); time.sleep(4); gone = "Tessera Guardian warning" not in sh("dumpsys window windows"); assert l, "Android didn't ask about the call"
     n = notes(P); assert any(title in x and "Ravi has been told" in x for x in n), (n, l); assert seen, "No warning on the ringing screen"; assert gone, "The warning stayed after the call"
-def foreign_call(): unknown_call("+923001234567", "Unknown call from Pakistan", "foreign"); n = told("Unknown call from Pakistan"); assert any("ends in 567" in x for x in n), n
+def foreign_call(): unknown_call("+923001234567", "Call from Pakistan", "foreign"); n = told("Call from Pakistan"); assert any("ends in 567" in x for x in n), n
 def known_caller():
     uri = "content://com.android.contacts"; sh(f"content insert --uri {uri}/raw_contacts --bind account_type:n: --bind account_name:n:"); i = re.findall(r"_id=(\d+)", sh(f"content query --uri {uri}/raw_contacts --projection _id"))[-1]
     sh(f"content insert --uri {uri}/data --bind raw_contact_id:i:{i} --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:+447700900123"); time.sleep(2); home(); before = len(log("call sign=")); adb("emu", "gsm", "call", "+447700900123"); time.sleep(5); adb("emu", "gsm", "cancel", "+447700900123"); time.sleep(1); assert P in sh("dumpsys role") if API >= 29 else True; assert len(log("call sign=")) == before, "A call from a contact was shown to the app: " + sh("content query --uri content://com.android.contacts/phone_lookup/+447700900123 --projection _id:number")
@@ -157,9 +157,7 @@ def no_crash():
     c = adb("logcat", "-d", "-b", "crash"); assert "tessera.guardian" not in c, c[-1500:]; err = [l for l in log() if " E " in l]; assert not err, err[:6]
 
 os.makedirs("/tmp/guardian", exist_ok=True); service(); adb("reverse", "tcp:8787", "tcp:8787"); sh("settings put global stay_on_while_plugged_in 0; settings put system screen_off_timeout 1800000"); time.sleep(12)
-for _ in range(6):
-    if not find("isn't responding"): break
-    tap("Wait", exact=True); time.sleep(12)
+for _ in range(3): nodes(); time.sleep(2)
 sh("logcat -c")
 step("Without a service the app says so, and the example works", without_service)
 must("The family makes a code", invite)

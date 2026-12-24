@@ -23,11 +23,14 @@ import tessera.guard.Calls
 import tessera.guardian.ui.GWords
 import tessera.ui.Design
 
-/** Android asks about calls from numbers that aren't in the contacts, after the parent picked this app as the caller ID and spam app. */
+/** Android 10 asks about every call, and newer versions only about numbers that aren't in the contacts. */
+val STRANGERS_ONLY = Build.VERSION.SDK_INT >= 30
+
+/** Android asks about calls after the parent picked this app as the caller ID and spam app. */
 class Screening : CallScreeningService() {
     override fun onScreenCall(d: Call.Details) {
         val g = guard; val s = g.book.sharing; val c = if (d.callDirection != Call.Details.DIRECTION_INCOMING) null else Calls.of(d.handle?.schemeSpecificPart, Build.VERSION.SDK_INT >= 30 && d.callerNumberVerificationStatus == Connection.VERIFICATION_STATUS_FAILED, g.facts.country())
-        val counts = c != null && s.calls && g.book.kin.isNotEmpty() && Calls.counts(c, s.callRules)
+        val counts = c != null && s.calls && g.book.kin.isNotEmpty() && Calls.counts(c, s.callRules, STRANGERS_ONLY)
         // The call always gets through. It is never blocked, and only stays silent if the parent asked for that.
         respondToCall(d, CallResponse.Builder().setSilenceCall(counts && s.callRules.silence).build()); Log.i(Guard.TAG, "call sign=${c?.sign} counts=$counts")
         if (counts) g.call(c, s.callRules.warn)

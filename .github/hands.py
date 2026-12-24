@@ -13,7 +13,7 @@ def adb(*a, wait=60):
 def sh(c, wait=60): return adb("shell", c, wait=wait)
 
 def nodes():
-    for _ in range(4):
+    for _ in range(9):
         sh("rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml")
         x = adb("exec-out", "cat", "/sdcard/ui.xml")
         if x.startswith("<?xml"):
@@ -22,9 +22,9 @@ def nodes():
                 b = list(map(int, re.findall(r"-?\d+", n.get("bounds", "[0,0][0,0]"))))
                 t = (n.get("text") or "", n.get("content-desc") or "")
                 if any(t) and b[2] > b[0] and b[3] > b[1]: out.append((*t, b, n.get("package")))
-            # The virtual phone's own parts can hang while it is still busy. A person would press Wait. If one of our apps hangs, it stays on the screen and fails the step.
-            hung = next((n[0] for n in out if "isn't responding" in n[0]), None); wait = next((n[2] for n in out if n[0] == "Wait"), None)
-            if hung and wait and "Tessera" not in hung: print("note   ", hung, flush=True); sh(f"input tap {(wait[0] + wait[2]) // 2} {(wait[1] + wait[3]) // 2}"); time.sleep(8); continue
+            # The virtual phone's own parts can hang while it is still busy. A person would press Wait, and after a while Close. If one of our apps hangs, it stays on the screen and fails the step.
+            hung = next((n[0] for n in out if "isn't responding" in n[0]), None); hangs = globals().setdefault("hangs", []); way = "Wait" if len(hangs) % 3 < 2 else "Close app"; at = next((n[2] for n in out if n[0] == way), None)
+            if hung and at and "Tessera" not in hung and "Guardian" not in hung: hangs.append(hung); print("note   ", hung, "->", way, flush=True); sh(f"input tap {(at[0] + at[2]) // 2} {(at[1] + at[3]) // 2}"); time.sleep(8); continue
             return out
         time.sleep(1)
     return []

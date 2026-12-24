@@ -100,7 +100,7 @@ private fun signs(on: Set<Sign>) = if (Sign.UNKNOWN in on) "Anyone not in your c
     val ready = a.notices && (a.usage || !(x.unused || x.status)) && (a.calls || !x.calls || !a.hasCalls)
     Scroller { wide { TopBar({ if (nav.canGoBack) nav.pop() else nav.start(GPage.ParentHome) }) }; put { Head(if (ready) "Your phone is ready" else "Let your phone help", l.t.h1, Modifier.padding(bottom = 10.dp)); Lead(if (ready) "Everything you switched on works." else "Android asks you about each of these.")
         one(a.notices, Icon.BELL, Access.CAMERA, "Show notices", "So a warning can appear, and you always see that this is on.", Ask.NOTICES)
-        if (x.calls && a.hasCalls) { one(a.calls, Icon.CALL, Access.MICROPHONE, "Check unknown calls", "Pick Tessera Guardian as the caller ID and spam app. It sees unknown numbers only, never your calls with people in your contacts.", Ask.CALLS)
+        if (x.calls && a.hasCalls) { one(a.calls, Icon.CALL, Access.MICROPHONE, "Check unknown calls", "Pick Tessera Guardian as the caller ID and spam app.${if (a.strangersOnly) " It sees unknown numbers only, never your calls with people in your contacts." else " It sees the number of each call that comes in, and nothing else."}", Ask.CALLS)
             if (a.calls) one(a.overlay, Icon.WARN, Access.PHOTOS, "Warn on top of the call", "Shows the warning over the ringing screen, where you can’t miss it.", Ask.OVERLAY) }
         if (x.unused || x.status) one(a.usage, Icon.SCHEDULE, Access.LOCATION, "See when the phone was last used", "Find Tessera Guardian in the list and turn it on. It reads the time, not what you did.", Ask.USAGE)
         one(a.battery, Icon.BATTERY, Access.CONTACTS, "Keep working in the background", "Tap Battery, then Unrestricted. Some phones stop helpful apps to save power.", Ask.BATTERY)
@@ -151,10 +151,11 @@ private fun signs(on: Set<Sign>) = if (Sign.UNKNOWN in on) "Anyone not in your c
     val l = look; val (s, nav) = LocalG.current.let { it.s to it.nav }; val x = s.sharing; val r = x.callRules
     fun set(q: tessera.guard.CallRules) = s.change(x.copy(callRules = q))
     fun flip(k: Sign) = set(r.copy(on = if (k in r.on) r.on - k else r.on + k))
-    val all = Sign.UNKNOWN in r.on
-    Scroller { wide { TopBar({ nav.pop() }) }; put { Head("Unknown calls", l.t.h1, Modifier.padding(bottom = 8.dp)); Lead("People in your contacts never count, and Android doesn’t show their calls to this app.")
+    val only = s.allowed.strangersOnly; val all = only && Sign.UNKNOWN in r.on
+    Scroller { wide { TopBar({ nav.pop() }) }; put { Head("Unknown calls", l.t.h1, Modifier.padding(bottom = 8.dp))
+        Lead(if (only) "People in your contacts never count, and Android doesn’t show their calls to this app." else "On this version of Android, calls from people in your contacts count too.")
         Group(switchRow("From another country", null, all || Sign.ABROAD in r.on, { Mark(46.dp, Access.LOCATION, Icon.GLOBE) }) { if (!all) flip(Sign.ABROAD) }, switchRow("With a hidden number", null, all || Sign.HIDDEN in r.on, { Mark(46.dp, Access.SMS, Icon.HIDDEN) }) { if (!all) flip(Sign.HIDDEN) },
-            switchRow("The network couldn’t confirm", "Not every network checks", all || Sign.FAILED in r.on, { Mark(46.dp, Access.PHOTOS, Icon.WARN) }) { if (!all) flip(Sign.FAILED) }, switchRow("Anyone not in my contacts", "Every unknown number", all, { Mark(46.dp, Access.MICROPHONE, Icon.PERSON) }) { flip(Sign.UNKNOWN) })
+            switchRow("The network couldn’t confirm", "Not every network checks", all || Sign.FAILED in r.on, { Mark(46.dp, Access.PHOTOS, Icon.WARN) }) { if (!all) flip(Sign.FAILED) }, if (only) switchRow("Anyone not in my contacts", "Every unknown number", all, { Mark(46.dp, Access.MICROPHONE, Icon.PERSON) }) { flip(Sign.UNKNOWN) } else null)
         Section("While it rings"); Group(switchRow("Warn me on the screen", "So you think twice before you answer", r.warn, { Mark(46.dp, Access.CAMERA, Icon.WARN) }) { set(r.copy(warn = it)) }, switchRow("Don’t ring for these calls", "They still show up as missed calls", r.silence, { Mark(46.dp, Access.NEARBY, Icon.SILENT) }) { set(r.copy(silence = it)) })
         Small("Nobody can tell for certain that a call is a scam. This shows what is known about the number. Calls inside WhatsApp can’t be seen by any other app.") } }
 }

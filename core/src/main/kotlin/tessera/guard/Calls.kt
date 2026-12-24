@@ -12,7 +12,7 @@ object Calls {
     /**
      * @param number as the network gave it, or null when it was withheld. @param failed the network checked the number and
      * it didn't hold up. @param home the country of the phone's own number, as two letters.
-     * Android only asks about numbers that aren't in the contacts, so every call that gets here is from someone unknown.
+     * From Android 11 on it only asks about numbers that aren't in the contacts, so every call that gets here is from someone unknown.
      */
     fun of(number: String?, failed: Boolean, home: String): Caller {
         val n = number?.filter { it.isDigit() || it == '+' }.orEmpty(); val end = n.filter { it.isDigit() }.takeLast(3)
@@ -22,8 +22,8 @@ object Calls {
         val abroad = full != null && where != null && code(where) != code(home)
         return Caller(if (failed) Sign.FAILED else if (abroad) Sign.ABROAD else Sign.UNKNOWN, where.takeIf { abroad }, end)
     }
-    /** Whether the person wants to hear about this one. "Anyone unknown" covers every other sign too. */
-    fun counts(c: Caller, r: CallRules) = c.sign in r.on || Sign.UNKNOWN in r.on
+    /** Whether the person wants to hear about this one. "Anyone unknown" covers every other sign too. Where Android also asks about calls from contacts, an ordinary number says nothing. */
+    fun counts(c: Caller, r: CallRules, strangersOnly: Boolean = true) = if (strangersOnly) c.sign in r.on || Sign.UNKNOWN in r.on else c.sign != Sign.UNKNOWN && (c.sign in r.on || Sign.UNKNOWN in r.on)
 
     fun region(full: String): String? = (minOf(4, full.length) downTo 1).firstNotNullOfOrNull { byCode[full.take(it)] }
     fun code(region: String): String? = codes[region.uppercase()]

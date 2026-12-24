@@ -37,6 +37,7 @@ class CallsTest {
         assertEquals(Sign.ABROAD, c("+923001234567", "").sign)
     }
     @Test fun `every calling code leads back to a country`() { for (r in listOf("IN", "US", "GB", "PK", "BD", "NP", "LK", "AE", "SG", "NG", "KE", "PH", "ID", "MY", "TH", "KH", "MM", "UA", "RU")) assertEquals(Calls.code(r), Calls.code(Calls.region(Calls.code(r) + "123456789")!!), r) }
+    @Test fun `where contacts can't be told apart, an ordinary number never counts`() { assertFalse(Calls.counts(Caller(Sign.UNKNOWN), CallRules(on = setOf(Sign.UNKNOWN)), strangersOnly = false)); assertTrue(Calls.counts(Caller(Sign.ABROAD, "PK"), CallRules(), strangersOnly = false)) }
     @Test fun `only the chosen signs count, and anyone unknown covers all`() { val abroad = Caller(Sign.ABROAD, "PK"); val home = Caller(Sign.UNKNOWN); assertTrue(Calls.counts(abroad, CallRules())); assertFalse(Calls.counts(home, CallRules())); assertFalse(Calls.counts(abroad, CallRules(setOf(Sign.HIDDEN)))); for (s in Sign.entries) assertTrue(Calls.counts(Caller(s), CallRules(setOf(Sign.UNKNOWN)))) }
 }
 

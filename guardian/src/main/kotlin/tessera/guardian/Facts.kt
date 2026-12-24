@@ -50,7 +50,7 @@ class Facts(private val c: Context) {
     fun allowed() = Allowed(
         notices = c.getSystemService(NotificationManager::class.java).areNotificationsEnabled(), usage = reader.hasUsageAccess(),
         calls = roles.isRoleHeld(RoleManager.ROLE_CALL_SCREENING), overlay = Settings.canDrawOverlays(c), battery = c.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(c.packageName),
-        hasCalls = roles.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING) && pm.hasSystemFeature(PackageManager.FEATURE_TELEPHONY),
+        hasCalls = roles.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING) && pm.hasSystemFeature(PackageManager.FEATURE_TELEPHONY), strangersOnly = STRANGERS_ONLY,
     )
     fun isHome() = roles.isRoleHeld(RoleManager.ROLE_HOME)
 
