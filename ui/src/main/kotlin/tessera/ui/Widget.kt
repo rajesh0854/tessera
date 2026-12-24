@@ -85,6 +85,26 @@ class WidgetArt(private val l: Look, screen: Density, fonts: FontFamily.Resolver
     /** [bytes] is -1 before the first search. */
     fun space(w: Int, h: Int, bytes: Long) = fact(w, h, if (bytes < 0) null else Words.size(bytes), if (bytes < 0) "Tap to look" else if (bytes == 0L) "nothing to clear" else "you can free up", Icon.CLEAN, Access.PHOTOS)
 
+    /** The guardian's "Call me": one big button that says what it does. */
+    fun button(w: Int, h: Int, words: String) = picture(w, h) {
+        val z = minOf(size.width, size.height); val c = Offset(size.width / 2, size.height / 2); val k = z / dpi; val col = if (l.isGrid) l.c.bg else Look.DEEP
+        when (l.design) { Design.DAYLIGHT -> orb(c, z * .47f, false); Design.GRID -> withTransform({ translate(c.x - z / 2, c.y - z / 2) }) { drawRoundRect(l.c.ink, size = Size(z, z), cornerRadius = CornerRadius(24.dp.toPx())) }; Design.MOSAIC -> withTransform({ translate(c.x - z / 2, c.y - z / 2) }) { drawPath(Tile.of(Access.CONTACTS).path(Size(z, z)), l.of(Access.CONTACTS)) } }
+        icon(Icon.CALL, col, z * .3f, c - Offset(z * .15f, z * .24f)); center(text(words, l.t.h2.at(k * (if (words.length > 8) .105f else .15f)), z * .82f), c + Offset(0f, z * .19f), col)
+    }
+    /** One parent in the glance widget. [text] is the newest alert or, when all is well, when the phone was last used. */
+    class Row(val name: String, val text: String, val hot: Boolean, val battery: Int?, val icon: Icon)
+    fun glance(w: Int, h: Int, rows: List<Row>) = picture(w, h) {
+        panel(when (l.design) { Design.DAYLIGHT -> if (l.dark) Color(0xF01B2128) else Color(0xF2F3F6F9); Design.GRID -> l.c.bg; Design.MOSAIC -> l.c.hero }, 32.dp.toPx()); val pad = 18.dp.toPx(); val ink = if (l.isMosaic) l.c.onHero else l.c.ink; val mute = if (l.isMosaic) l.c.mutedHero else l.c.muted
+        if (rows.isEmpty()) { center(text("Nobody has joined yet", l.t.title.at(17), size.width - 2 * pad), Offset(size.width / 2, size.height / 2), ink); return@picture }
+        val fit = ((size.height - pad) / 58.dp.toPx()).toInt().coerceIn(1, minOf(4, rows.size)); val each = (size.height - pad) / fit; val slim = size.width < 250.dp.toPx(); val z = if (slim) 0f else minOf(each - 12.dp.toPx(), 60.dp.toPx())
+        rows.sortedByDescending { it.hot }.take(fit).forEachIndexed { i, r -> val y = pad / 2 + i * each + each / 2; val m = Offset(pad + z / 2, y)
+            if (!slim) when (l.design) { Design.DAYLIGHT -> { bead(if (r.hot) Color(0xFFE8602F) else l.of(Access.CONTACTS), l.dark, m, z / 2); icon(r.icon, beadInk(if (r.hot) Color(0xFFE8602F) else l.of(Access.CONTACTS), l.dark), z * .46f, m - Offset(z * .23f, z * .23f)) }
+                Design.GRID -> { drawRoundRect(if (r.hot) l.c.hot else l.c.soft, m - Offset(z / 2, z / 2), Size(z, z), CornerRadius(14.dp.toPx())); icon(r.icon, if (r.hot) l.c.onHot else l.c.ink, z * .46f, m - Offset(z * .23f, z * .23f)) }
+                Design.MOSAIC -> { withTransform({ translate(m.x - z / 2, m.y - z / 2) }) { drawPath(Tile.of(if (r.hot) Access.CAMERA else Access.CONTACTS).path(Size(z, z)), if (r.hot) l.c.hot else l.of(Access.CONTACTS)) }; icon(r.icon, Look.DEEP, z * .46f, m - Offset(z * .23f, z * .23f)) } }
+            val b = r.battery?.let { text("$it%", l.t.h2.at(20)) }; val x = pad + if (slim) 0f else z + 14.dp.toPx(); val room = size.width - x - pad - (b?.size?.width?.plus(12.dp.toPx()) ?: 0f); val lines = if (each > 84.dp.toPx()) 2 else 1
+            val n = text(r.name, l.t.h2.at(if (fit == 1) 22 else 19), room); val t = text(r.text, l.t.small, room, lines); val y0 = y - (n.size.height + t.size.height) / 2f; put(n, x, y0, ink); put(t, x, y0 + n.size.height, if (r.hot && !l.isMosaic) l.c.hot else mute); if (b != null) put(b, size.width - pad - b.size.width, y - b.size.height / 2f, if ((r.battery ?: 100) <= 15 && !l.isMosaic) l.c.hot else ink) }
+    }
+
     private fun DrawScope.panel(c: Color, r: Float) = drawRoundRect(c, cornerRadius = CornerRadius(minOf(r, size.height / 2)))
     private fun DrawScope.put(t: TextLayoutResult, x: Float, y: Float, c: Color) = drawText(t, c, Offset(x, y))
     // Placed by its capitals, not by its line, so it sits the same whatever room a font asks for above and below.

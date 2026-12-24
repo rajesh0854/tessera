@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Tessera Guardian</string>
+    <string name="home">Simple home screen</string>
+    <string name="widget_button">Call me</string>
+    <string name="widget_button_text">One tap asks your family to call you</string>
+    <string name="widget_glance">How they are</string>
+    <string name="widget_glance_text">Battery, last used and the newest alert</string>
+</resources>

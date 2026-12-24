@@ -7,4 +7,4 @@ rootProject.name = "tessera"
 
 // The rules and comparisons have no Android in them, so they build and test on any computer.
 includeBuild("core")
-include(":reader", ":ui", ":photos", ":app", ":probe", ":fixture")
+include(":reader", ":ui", ":photos", ":app", ":guardian", ":probe", ":fixture", ":bait")

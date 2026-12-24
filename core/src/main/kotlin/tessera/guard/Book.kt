@@ -102,7 +102,7 @@ data class Book(
         fun two(o: Map<String, Long>) = o.entries.joinToString(",") { "${it.key}=${it.value}" }
         add(Lines.pack("setup", s.role, s.design, s.theme, s.calm, s.big, s.button, s.name, s.phone, set(s.loud), s.silentHours, s.tellSilent, set(s.homeApps), s.homeOn, s.server))
         add(Lines.pack("sharing", x.battery, x.batteryAt, x.unused, x.unusedHours, x.calls, set(r.on), r.warn, r.silence, x.fileApps, x.screenApps, x.everyApp, x.status))
-        add(Lines.pack("memory", m.toldLow, m.toldUnused, m.lastStatus, m.lastStatusBattery, two(m.callsTold), m.apps != null)); for (a in m.apps?.values.orEmpty()) add("app\t" + Lines.app(a))
+        add(Lines.pack("memory", m.toldLow, m.toldUnused, m.lastStatus, m.lastStatusBattery, two(m.callsTold), m.apps != null, m.lastUsed)); for (a in m.apps?.values.orEmpty()) add("app\t" + Lines.app(a))
         add(Lines.pack("more", pausedUntil, unlocked, push, set(pushTold)))
         for (k in kin) add(Lines.pack("kin", k.link.code, k.name, k.phone, k.after, k.made)); for (e in sent) add(Lines.pack("sent", e.to, e.state, e.box, e.note.write())); for (o in out) add(Lines.pack("out", o.link.code, o.lane, o.note.write()))
         for (w in wards) { val p = w.p; add(Lines.pack("ward", w.link.code, p.name, p.phone, p.joined, p.left, p.pausedUntil, p.battery, p.charging, p.used, p.heard, set(p.seen), p.after, p.made, p.toldSilent, p.addedAt)); for (n in p.alerts) add(Lines.pack("alert", w.link.code, n.write())) }
@@ -121,7 +121,7 @@ data class Book(
                 when (f[0]) {
                     "setup" -> b = b.copy(setup = Setup(Role.valueOf(f[1]), f[2], f[3], flag(4), flag(5), f[6], f[7], f[8], f[9].list().map { Say.valueOf(it) }.toSet(), f[10].toInt(), flag(11), f[12].list(), flag(13), f[14]))
                     "sharing" -> b = b.copy(sharing = Sharing(flag(1), f[2].toInt(), flag(3), f[4].toInt(), flag(5), CallRules(f[6].list().map { Sign.valueOf(it) }.toSet(), flag(7), flag(8)), flag(9), flag(10), flag(11), flag(12)))
-                    "memory" -> { hadApps = flag(6); b = b.copy(memory = Memory(flag(1), f[2].toLong(), null, f[3].toLong(), f[4].toInt(), f[5].list().associate { it.substringBefore('=') to it.substringAfter('=').toLong() })) }
+                    "memory" -> { hadApps = flag(6); b = b.copy(memory = Memory(flag(1), f[2].toLong(), null, f[3].toLong(), f[4].toInt(), f[5].list().associate { it.substringBefore('=') to it.substringAfter('=').toLong() }, f[7].toLong())) }
                     "more" -> b = b.copy(pausedUntil = f[1].toLongOrNull(), unlocked = flag(2), push = f[3], pushTold = f[4].list().toSet())
                     "kin" -> b = b.copy(kin = b.kin + Kin(Link.find(f[1])!!, f[2], f[3], f[4].toLong(), f[5].toLong()))
                     "sent" -> b = b.copy(sent = b.sent + Sent(Note.read(f[4])!!, f[1], Sent.State.valueOf(f[2]), f[3]))

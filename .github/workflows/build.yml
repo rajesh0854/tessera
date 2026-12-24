@@ -16,6 +16,8 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21, cache: gradle }
       - run: ./gradlew -p core test
+      - name: The alert service between two phones
+        run: python3 server/test_server.py
 
   apk:
     name: The app
@@ -26,6 +28,7 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21, cache: gradle }
       - run: ./gradlew :app:assembleRelease :probe:assembleDebug :fixture:assembleDebug :app:lintRelease :probe:lintDebug
+      - run: ./gradlew :guardian:assembleRelease :guardian:assembleOne :guardian:assembleTwo :bait:assembleDebug :guardian:lintRelease
       - name: The app must not have internet permission
         run: |
           aapt=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
@@ -35,6 +38,12 @@ jobs:
             ! grep -E "android.permission.(INTERNET|ACCESS_NETWORK_STATE)" permissions.txt || exit 1
           done
           cp app/build/outputs/apk/release/app-release.apk tessera.apk && ls -l tessera.apk
+      - name: What Tessera Guardian may do
+        run: |
+          aapt=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          "$aapt" dump permissions guardian/build/outputs/apk/release/guardian-release.apk | tee permissions.txt
+          ! grep -E "READ_(CONTACTS|CALL_LOG|SMS|PHONE_STATE|PHONE_NUMBERS|MEDIA)|LOCATION|CAMERA|RECORD_AUDIO|QUERY_ALL_PACKAGES|AD_ID" permissions.txt || exit 1
+          cp guardian/build/outputs/apk/release/guardian-release.apk tessera-guardian.apk && ls -l tessera-guardian.apk
       - uses: actions/upload-artifact@v7
         with: { name: for-the-phones, path: "*/build/outputs/apk/*/*.apk" }
       - uses: actions/upload-artifact@v7
@@ -42,6 +51,10 @@ jobs:
           # One file, not a zip, so that it can be installed as it comes.
           archive: false
           path: tessera.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: tessera-guardian.apk
 
   phone:
     name: On Android API ${{ matrix.api }}
@@ -112,17 +125,45 @@ jobs:
         uses: actions/upload-artifact@v7
         with: { name: "walk-${{ matrix.api }}", path: shots }
 
+  guardian:
+    name: Two phones on API ${{ matrix.api }}
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { api: ["29", "33", "34", "36", "37.0"] }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with: { name: for-the-phones }
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          script: bash .github/guardian.sh
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: "guardian-${{ matrix.api }}", path: shots }
+
   pictures:
     # The screens of the virtual phones, on a branch of their own, to be looked at beside the design.
     name: Keep the pictures
-    needs: walk
+    needs: [walk, guardian]
     if: always() && github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
       - uses: actions/checkout@v6
       - uses: actions/download-artifact@v7
-        with: { pattern: walk-*, path: pictures }
+        with: { pattern: "{walk,guardian}-*", path: pictures }
       - run: |
           sudo apt-get -qq update && sudo apt-get -qq install -y imagemagick > /dev/null
           find pictures -name "*.png" -print0 | xargs -0 -P4 -I{} sh -c 'convert "{}" -resize 540x -quality 85 "$(dirname "{}")/$(basename "{}" .png).jpg" && rm "{}"'

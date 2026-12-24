@@ -18,7 +18,7 @@ data class Sharing(
 data class Seen(val at: Long, val battery: Int?, val charging: Boolean, val lastUsed: Long?, val apps: Map<String, App>?)
 
 /** What the last checks left behind, so that nothing is told twice. */
-data class Memory(val toldLow: Boolean = false, val toldUnused: Long = 0, val apps: Map<String, App>? = null, val lastStatus: Long = 0, val lastStatusBattery: Int = -1, val callsTold: Map<String, Long> = emptyMap())
+data class Memory(val toldLow: Boolean = false, val toldUnused: Long = 0, val apps: Map<String, App>? = null, val lastStatus: Long = 0, val lastStatusBattery: Int = -1, val callsTold: Map<String, Long> = emptyMap(), val lastUsed: Long = 0)
 
 /** Decides what to tell the family. It is given facts and changes nothing, so every rule can be tested on any computer. */
 object Watch {
@@ -44,7 +44,7 @@ object Watch {
             val why = when { share.screenApps && Power.ACCESSIBILITY in a.powers && (was == null || Power.ACCESSIBILITY !in was.powers) -> "screen"; new && share.fileApps && a.source == Source.FILE -> "file"; new && share.everyApp -> "new"; else -> null }
             if (why != null) out += Note(Say.APP, s.at, with = mapOf("app" to a.label, "why" to why)) }
         if (share.status && (s.at - status >= STATUS_EVERY || (b != null && kotlin.math.abs(b - statusBattery) >= 10) || out.isNotEmpty() || s.at < status)) { out += status(s); status = s.at; statusBattery = b ?: -1 }
-        return Told(out, m.copy(toldLow = toldLow, toldUnused = toldUnused, apps = s.apps ?: m.apps, lastStatus = status, lastStatusBattery = statusBattery))
+        return Told(out, m.copy(toldLow = toldLow, toldUnused = toldUnused, apps = s.apps ?: m.apps, lastStatus = status, lastStatusBattery = statusBattery, lastUsed = used ?: m.lastUsed))
     }
     fun status(s: Seen) = Note(Say.STATUS, s.at, with = listOfNotNull(s.battery?.let { "battery" to "$it" }, "charging" to "${s.charging}", s.lastUsed?.let { "used" to "$it" }).toMap())
 

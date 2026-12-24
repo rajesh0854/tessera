@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- On the parent's phone, each after the parent said yes: when the phone was last used, and the warning over a ringing call. -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
+
+    <!-- Only the apps a warning can be about: those with an icon, and those that could read the screen, the notifications or the typing. -->
+    <queries>
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.HOME" /></intent>
+        <intent><action android:name="android.accessibilityservice.AccessibilityService" /></intent>
+        <intent><action android:name="android.service.notification.NotificationListenerService" /></intent>
+        <intent><action android:name="android.view.InputMethod" /></intent>
+        <intent><action android:name="android.app.action.DEVICE_ADMIN_ENABLED" /></intent>
+        <intent><action android:name="android.intent.action.DIAL" /></intent>
+        <intent><action android:name="android.media.action.STILL_IMAGE_CAMERA" /></intent>
+    </queries>
+
+    <application android:name=".GuardianApplication" android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:theme="@style/Guardian"
+        android:allowBackup="false" android:dataExtractionRules="@xml/no_copies" android:networkSecurityConfig="@xml/network" android:enableOnBackInvokedCallback="true" android:supportsRtl="true">
+        <!-- Says to Google Play what this is: a phone's owner lets the family know how it is, sees what is sent, and can stop. -->
+        <meta-data android:name="isMonitoringTool" android:value="other" />
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+        <meta-data android:name="firebase_analytics_collection_deactivated" android:value="true" />
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <!-- Off until the parent picks the simple home screen. -->
+        <activity android:name=".HomeActivity" android:exported="true" android:enabled="false" android:launchMode="singleTask" android:label="@string/home" android:excludeFromRecents="true" android:stateNotNeeded="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <service android:name=".Rounds" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
+        <service android:name=".Screening" android:exported="true" android:permission="android.permission.BIND_SCREENING_SERVICE">
+            <intent-filter><action android:name="android.telecom.CallScreeningService" /></intent-filter>
+        </service>
+        <service android:name=".PushService" android:exported="false">
+            <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
+        </service>
+        <receiver android:name=".Taps" android:exported="false" />
+        <receiver android:name=".ButtonWidget" android:exported="false" android:label="@string/widget_button">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_button" />
+        </receiver>
+        <receiver android:name=".GlanceWidget" android:exported="false" android:label="@string/widget_glance">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_glance" />
+        </receiver>
+    </application>
+</manifest>

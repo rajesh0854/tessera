@@ -28,7 +28,7 @@ class BookTest {
 
     @Test fun `everything comes back from the disk as it was`() {
         val apps = mapOf("a.b" to App("a.b", "Tab\tand\nline", 1, 2, 3, 4, powers = setOf(Power.ACCESSIBILITY)))
-        val b = parent.copy(setup = Setup(Role.PARENT, "GRID", "DARK", true, false, "Help\tme", "Am\nma", "12", setOf(Say.APP), 24, false, listOf("a.b", "c.d"), true, "https://x.y"), sharing = Sharing(false, 30, false, 24, false, CallRules(setOf(Sign.UNKNOWN), false, true), false, false, true, false), memory = Memory(true, 5, apps, 6, 7, mapOf("ABROADPK567" to 9L)), pausedUntil = -1, unlocked = true, push = "tok:en_1", pushTold = setOf(link.box))
+        val b = parent.copy(setup = Setup(Role.PARENT, "GRID", "DARK", true, false, "Help\tme", "Am\nma", "12", setOf(Say.APP), 24, false, listOf("a.b", "c.d"), true, "https://x.y"), sharing = Sharing(false, 30, false, 24, false, CallRules(setOf(Sign.UNKNOWN), false, true), false, false, true, false), memory = Memory(true, 5, apps, 6, 7, mapOf("ABROADPK567" to 9L), 11), pausedUntil = -1, unlocked = true, push = "tok:en_1", pushTold = setOf(link.box))
             .invite("Dad", "+1", T0).let { x -> x.ward(x.wards[0].link.box) { it.copy(joined = true, battery = 5, used = 8, heard = 9, alerts = listOf(Note(Say.APP, 1, "i", mapOf("app" to "Tab\tx"))), seen = setOf("i"), after = 3, made = 4, toldSilent = 5) } }
         assertEquals(b, Book.read(b.write())); assertEquals(Book(), Book.read(Book().write())); assertEquals(Book(), Book.read("rubbish\nsetup\t\nkin\tx\n")); assertEquals(b.kin, Book.read(b.write().replace("sharing\tfalse", "sharing\tmaybe")).kin, "One broken line doesn't take the rest along")
     }

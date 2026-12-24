@@ -94,6 +94,8 @@ object GWords {
         Say.APP -> when (n["why"]) { "screen" -> "${n["app"]} can now read $who’s screen"; "file" -> "$who installed ${n["app"]} from a file"; else -> "$who has a new app: ${n["app"]}" }
         Say.STATUS -> "Battery, last used and that the phone is on"; Say.JOINED -> "$who joined"; Say.PAUSED -> "$who paused sharing"; Say.RESUMED -> "$who is sharing again"; Say.LEFT -> "$who stopped sharing"; Say.HELLO -> "Invitation"; Say.SEEN -> "Seen"
     }
+    /** The same in a few words, for a place that already names the person. */
+    fun short(n: Note): String = when (n.say) { Say.CALL_ME -> "Wants you to call"; Say.LOW -> "Battery at ${n["battery"]}%"; Say.UNUSED -> "Not used for ${hours(n["hours"]?.toIntOrNull() ?: 0)}"; Say.APP -> when (n["why"]) { "screen" -> "${n["app"]} can read the screen"; "file" -> "Installed ${n["app"]} from a file"; else -> "New app: ${n["app"]}" }; else -> title(n, "") }
     fun text(n: Note, who: String, now: Long): String = when (n.say) {
         Say.CALL_ME -> "Pressed the button ${at(n.at, now)}."
         Say.CALL -> "$who’s phone rang ${at(n.at, now)}.${n["end"]?.let { " The number ends in $it." } ?: ""} It may be nothing."
