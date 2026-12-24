@@ -38,7 +38,7 @@ import tessera.ui.*
 
 @Composable fun FamilyStart() {
     val l = look; val (s, nav) = LocalG.current.let { it.s to it.nav }; var name by rememberSaveable { mutableStateOf(s.setup.name) }; var phone by rememberSaveable { mutableStateOf(s.setup.phone) }
-    Stage(top = { TopBar({ nav.pop() }); Column(Modifier.padding(horizontal = LocalSide.current)) { Head("How will they know it’s you?", l.t.h1, Modifier.padding(bottom = 10.dp)); Lead("Your parent sees your name when they join. Your number is for the call button on their phone.")
+    Stage(typing = true, top = { TopBar({ nav.pop() }); Column(Modifier.padding(horizontal = LocalSide.current)) { Head("How will they know it’s you?", l.t.h1, Modifier.padding(bottom = 10.dp)); Lead("Your parent sees your name when they join. Your number is for the call button on their phone.")
         Field(name, "Your name", { name = it }, max = 30); Spacer(Modifier.height(10.dp)); Field(phone, "Your phone number, if you like", { phone = it }, phone = true, max = 20)
         Section("How it works"); Group(row({ Mark(46.dp, Access.CAMERA, Icon.KEY) }, "You make a code", "And give it to your parent."), row({ Mark(46.dp, Access.CONTACTS, Icon.HAND) }, "Your parent agrees", "They choose what you hear about, and can stop."), row({ Mark(46.dp, Access.MICROPHONE, Icon.BELL) }, "Your phone tells you", "When something needs you.")) } },
         bottom = { Action("Continue", { if (name.isBlank()) s.message = "Type your name first" else { s.change(s.setup.copy(name = name.trim(), phone = phone.trim())); nav.start(GPage.FamilyHome) } }, Modifier.fillMaxWidth(), Tone.PRIMARY, big = true) })
@@ -60,7 +60,7 @@ import tessera.ui.*
 @Composable fun NewWard() {
     val l = look; val (s, nav) = LocalG.current.let { it.s to it.nav }; var name by rememberSaveable { mutableStateOf("") }; var phone by rememberSaveable { mutableStateOf("") }; val n = s.wards.size; var had by rememberSaveable { mutableStateOf(n) }
     LaunchedEffect(n) { if (n > had) { nav.pop(); nav.go(GPage.Code(s.wards.last().link.box)) }; had = n }
-    Stage(top = { TopBar({ nav.pop() }); Column(Modifier.padding(horizontal = LocalSide.current)) { Head("Who do you look out for?", l.t.h1, Modifier.padding(bottom = 10.dp)); Lead("Use the name you call them. It only shows on your phone.")
+    Stage(typing = true, top = { TopBar({ nav.pop() }); Column(Modifier.padding(horizontal = LocalSide.current)) { Head("Who do you look out for?", l.t.h1, Modifier.padding(bottom = 10.dp)); Lead("Use the name you call them. It only shows on your phone.")
         Row(Modifier.padding(bottom = 10.dp), Arrangement.spacedBy(8.dp)) { for (x in listOf("Amma", "Mom", "Dad")) Chip(x, name == x, { name = x }) }
         Field(name, "Name", { name = it }, max = 30); Spacer(Modifier.height(10.dp)); Field(phone, "Their phone number", { phone = it }, phone = true, max = 20); Small("So you can call them straight from an alert. It stays on your phone.")
         if (!s.hasService) Note(Icon.CLOUD_OFF, "The alert service isn’t running yet", "You can make a code, but the two phones can’t reach each other until it is.", hot = true) } },

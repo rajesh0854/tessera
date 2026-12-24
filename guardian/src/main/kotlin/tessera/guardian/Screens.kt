@@ -15,10 +15,12 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.runtime.Composable
@@ -28,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
@@ -51,8 +54,7 @@ import tessera.ui.LocalIcons
 import tessera.ui.LocalLook
 import tessera.ui.LocalSide
 
-/** The keyboard counts as a bar, so that a button at the bottom moves up above it. */
-@Composable private fun bars(): Bars { val b = WindowInsets.systemBars.union(WindowInsets.displayCutout).union(WindowInsets.ime).asPaddingValues(); return Bars(b.calculateTopPadding(), b.calculateBottomPadding()) }
+@Composable private fun bars(): Bars { val b = WindowInsets.systemBars.union(WindowInsets.displayCutout).asPaddingValues(); return Bars(b.calculateTopPadding(), b.calculateBottomPadding()) }
 
 class MainActivity : ComponentActivity() {
     private val icons = AppIcons(); private var askedAt = 0L; private var on by mutableStateOf(false)
@@ -72,7 +74,8 @@ class MainActivity : ComponentActivity() {
             val light = !(under ?: look.dark); LaunchedEffect(light, look.dark) { WindowCompat.getInsetsController(window, window.decorView).run { isAppearanceLightStatusBars = light; isAppearanceLightNavigationBars = !look.dark } }
             // While someone looks at the app, it asks for news often. In the background Firebase does that, or the round every 15 minutes.
             LaunchedEffect(on) { while (on) { s.now = System.currentTimeMillis(); g.post(); delay(8_000) } }
-            GuardianApp(s, g.nav, look, bars(), icons) { under = it }
+            // The screen ends where the keyboard begins, so that a button at the bottom stays in sight.
+            Box(Modifier.background(look.c.bg).imePadding()) { GuardianApp(s, g.nav, look, bars(), icons) { under = it } }
         }
     }
     override fun onStart() { super.onStart(); guard.window = this; guard.visible = true; on = true }

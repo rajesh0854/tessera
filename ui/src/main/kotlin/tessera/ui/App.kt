@@ -172,14 +172,16 @@ class Body(private val list: LazyListScope, val side: Dp) {
     }
 }
 
-/** A screen that fits without scrolling when it can: one thing above, its buttons at the bottom. */
-@Composable fun Stage(sky: Sky = Sky.PLAIN, fill: Color? = null, tint: Color? = null, darkTop: Boolean? = null, top: @Composable ColumnScope.() -> Unit, bottom: @Composable ColumnScope.() -> Unit) {
+/**
+ * A screen that fits without scrolling when it can: one thing above, its buttons at the bottom. With [typing] the buttons
+ * always stay in sight, because an open keyboard leaves little room.
+ */
+@Composable fun Stage(sky: Sky = Sky.PLAIN, fill: Color? = null, tint: Color? = null, darkTop: Boolean? = null, typing: Boolean = false, top: @Composable ColumnScope.() -> Unit, bottom: @Composable ColumnScope.() -> Unit) {
     val under = LocalUnderClock.current; val bars = LocalBars.current; SideEffect { under(darkTop) }
     BoxWithConstraints(Modifier.fillMaxSize().then(if (fill != null) Modifier.background(fill) else Modifier.sky(look, sky, tint))) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight), Arrangement.SpaceBetween) {
-            Column(Modifier.fillMaxWidth(), content = top)
-            Column(Modifier.fillMaxWidth().padding(start = LocalSide.current, end = LocalSide.current, top = 20.dp, bottom = bars.bottom.coerceAtLeast(12.dp) + 12.dp), content = bottom)
-        }
+        val low = Modifier.fillMaxWidth().padding(start = LocalSide.current, end = LocalSide.current, top = if (typing) 12.dp else 20.dp, bottom = bars.bottom.coerceAtLeast(12.dp) + 12.dp)
+        if (typing) Column(Modifier.fillMaxSize()) { Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()), content = top); Column(low, content = bottom) }
+        else Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight), Arrangement.SpaceBetween) { Column(Modifier.fillMaxWidth(), content = top); Column(low, content = bottom) }
     }
 }
 
