@@ -22,6 +22,9 @@ def nodes():
                 b = list(map(int, re.findall(r"-?\d+", n.get("bounds", "[0,0][0,0]"))))
                 t = (n.get("text") or "", n.get("content-desc") or "")
                 if any(t) and b[2] > b[0] and b[3] > b[1]: out.append((*t, b, n.get("package")))
+            # The virtual phone's own parts can hang while it is still busy. A person would press Wait. If one of our apps hangs, it stays on the screen and fails the step.
+            hung = next((n[0] for n in out if "isn't responding" in n[0]), None); wait = next((n[2] for n in out if n[0] == "Wait"), None)
+            if hung and wait and "Tessera" not in hung: print("note   ", hung, flush=True); sh(f"input tap {(wait[0] + wait[2]) // 2} {(wait[1] + wait[3]) // 2}"); time.sleep(8); continue
             return out
         time.sleep(1)
     return []

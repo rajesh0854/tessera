@@ -71,8 +71,8 @@ def join():
 def allow():
     if API >= 33: allow_for("Show notices"); tap("Allow", exact=True); time.sleep(1)
     allow_for("Check unknown calls"); shot("allow-calls")
-    if find("Tessera Guardian", True): tap("Tessera Guardian", exact=True)
-    tap(next(x for x in ["Set as default", "SET AS DEFAULT", "Yes", "Allow"] if find(x, True)), exact=True); time.sleep(1.5); assert P in sh("cmd role get-role-holders android.app.role.CALL_SCREENING") if API >= 30 else True
+    if find("Guardian one", True): tap("Guardian one", exact=True)
+    tap(next(x for x in ["Set as default", "SET AS DEFAULT", "Yes", "Allow"] if find(x, True)), exact=True); time.sleep(1.5); h = sh("cmd role get-role-holders android.app.role.CALL_SCREENING") if API >= 30 else sh("dumpsys role"); assert P in h, h[:400]
     sh(f"appops set {P} GET_USAGE_STATS allow; appops set {P} SYSTEM_ALERT_WINDOW allow; dumpsys deviceidle whitelist +{P}"); home(); show(P); top(); need("Your phone is ready"); shot("ready"); tap("Done", scroll=True); need("Call me"); shot("parent")
 def both_see_it():
     show(F); need("Heard from", 20); need("Battery")
@@ -134,7 +134,7 @@ def glance_widget():
     show(F); [back() for _ in range(3) if not find("Settings", True)]; tap("Settings", exact=True); shot("family-settings"); tap("Add the widget", scroll=True); add_widget(); round(F); on_home("Amma."); shot("home-glance")
 def simple_home():
     show(P); tap("Simple home screen", scroll=True); need("Apps on it"); time.sleep(1); shot("home-setup"); tap("Use it", exact=True); time.sleep(2); shot("home-ask")
-    if find("Tessera Guardian", True): tap("Tessera Guardian", exact=True)
+    if find("Guardian one", True): tap("Guardian one", exact=True)
     elif find("Simple home screen", True): tap("Simple home screen", exact=True)
     tap(next(x for x in ["Set as default", "SET AS DEFAULT", "Yes", "Allow"] if find(x, True)), exact=True); time.sleep(2); home(); need("All apps", 15); shot("simple-home"); n = len(log("pressed")); time.sleep(7); tap("Call me", exact=True); time.sleep(3); assert len(log("pressed")) > n
     tap("All apps"); need("Settings"); shot("all-apps"); back(); show(P); [back() for _ in range(2) if not find("Go back to my old")]; tap("Go back to my old home screen"); time.sleep(3); home(); time.sleep(2); assert not find("All apps", True), "The simple home screen stayed"
