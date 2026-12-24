@@ -193,7 +193,7 @@ jobs:
     # The screens of the virtual phones, on a branch of their own, to be looked at beside the design.
     name: Keep the pictures
     needs: [walk, guardian]
-    if: always() && github.event_name == 'push'
+    if: "!cancelled() && github.event_name == 'push'"
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
