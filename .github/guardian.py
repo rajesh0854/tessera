@@ -48,7 +48,6 @@ def without_service():
 # ---- Two phones become a pair ----
 def invite():
     global code
-    if API >= 33: sh(f"pm grant {F} android.permission.POST_NOTIFICATIONS")
     show(F); tap("I look out for someone", 25); type_in("Your name", "Ravi"); type_in("Your phone number", "9876543210"); tap("Continue"); tap("Add a parent"); tap("Test build: unlock"); tap("Amma", exact=True); type_in("Their phone number", "9123456789"); shot("new-parent"); tap("Make a code"); need("Give Amma this code"); shot("code")
     code = next(d.replace(" ", "") for t, d, _, _ in nodes() if re.fullmatch(r"([0-9A-Z] ){15}[0-9A-Z]", d)); assert len(code) == 16
 def wrong_code():
@@ -62,7 +61,9 @@ def allow():
     tap(next(x for x in ["Set as default", "SET AS DEFAULT", "Yes", "Allow"] if find(x, True)), exact=True); time.sleep(1.5); assert P in sh("cmd role get-role-holders android.app.role.CALL_SCREENING") if API >= 30 else True
     sh(f"appops set {P} GET_USAGE_STATS allow; appops set {P} SYSTEM_ALERT_WINDOW allow; dumpsys deviceidle whitelist +{P}"); home(); show(P); need("Your phone is ready"); shot("ready"); tap("Done", scroll=True); need("Call me"); shot("parent")
 def both_see_it():
-    show(F); need("Heard from", 20); need("Battery"); shot("family-calm"); n = " ".join(notes(P)); assert "Ravi looks out for you" in n, n; show(P); tap("What was sent", scroll=True); need("You joined", 10); shot("sent"); back()
+    show(F); need("Heard from", 20); need("Battery")
+    if API >= 33: need("Alerts are off"); shot("family-alerts-off"); tap("Turn on alerts"); tap("Allow", exact=True); time.sleep(1); assert not find("Alerts are off"), words()[:400]
+    shot("family-calm"); n = " ".join(notes(P)); assert "Ravi looks out for you" in n, n; show(P); tap("What was sent", scroll=True); need("You joined", 10); shot("sent"); back()
 
 # ---- Alerts ----
 def call_me():
