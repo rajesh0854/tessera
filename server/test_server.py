@@ -32,7 +32,7 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(201, self.ask("PUT", f"/v1/box/{A}", "")[0]); self.assertEqual(200, self.ask("PUT", f"/v1/box/{A}", "")[0])
         x = ["n" * 20 + str(i) for i in range(5)]; seqs = [int(self.ask("POST", f"/v1/box/{A}/p", n)[1]) for n in x]
         self.assertEqual(sorted(seqs), seqs); self.assertEqual(x, self.notes()); self.assertEqual(x[3:], self.notes(after=seqs[2])); self.assertEqual([], self.notes(lane="f"))
-        now, p, f, made = map(int, self.ask("GET", f"/v1/box/{A}/f")[1].split()); self.assertTrue(0 <= now - p <= now - made < 3000); self.assertEqual(0, f)
+        now, p, f, made = map(int, self.ask("GET", f"/v1/box/{A}/f")[1].split()); self.assertTrue(-10 < now - p <= now - made < 3000, "Notes in the same moment are counted one after the other"); self.assertEqual(0, f)
 
     def test_nobody_else_gets_in(self):
         self.ask("PUT", f"/v1/box/{A}", ""); self.ask("POST", f"/v1/box/{A}/p", "s" * 30)

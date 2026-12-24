@@ -18,7 +18,11 @@ if [ "${1:-}" = --remove ]; then
 fi
 
 name=${1:-}; key=${2:-}
-[[ $name =~ ^[a-z0-9.-]+\.[a-z]{2,}$ ]] || { echo "Usage: sudo bash install.sh <name, like guardian.example.com> [firebase-key.json]"; exit 1; }
+[[ $name =~ ^[a-z0-9.-]+\.[a-z]{2,}(:[0-9]{2,5})?$ ]] || { echo "Usage: sudo bash install.sh <name, like guardian.example.com> [firebase-key.json]"; exit 1; }
+port=443; [[ $name == *:* ]] && port=${name##*:}
+# Another website on this server would be in the way. It is left alone, and a port behind the name goes around it.
+other=$(ss -Hltnp "sport = :$port" | grep -v '"caddy"' | grep -o '"[^"]*"' | head -1 || true)
+[ -z "$other" ] || { echo "$other already uses port $port on this server. Try another port, like ${name%%:*}:8443."; exit 1; }
 [ -z "$key" ] || python3 -c 'import json,sys; k=json.load(open(sys.argv[1])); assert k["type"]=="service_account" and k["project_id"] and k["private_key"]' "$key" || { echo "$key isn't a Firebase service account file."; exit 1; }
 
 echo "1/4  Caddy, which answers on https"
@@ -86,13 +90,13 @@ WantedBy=multi-user.target
 S
 systemctl daemon-reload; systemctl enable -q guardian; systemctl restart guardian
 
-echo "3/4  Ports 80 and 443"
+echo "3/4  Ports 80 and $port"
 # Oracle's Ubuntu turns everything but SSH away in its own firewall. The same two ports also have to be open in the
 # subnet's security list on Oracle's website, which only the owner of the account can do.
 if command -v netfilter-persistent >/dev/null; then
-  for p in 80 443; do iptables -C INPUT -p tcp --dport $p -m conntrack --ctstate NEW -j ACCEPT 2>/dev/null || iptables -I INPUT 1 -p tcp --dport $p -m conntrack --ctstate NEW -j ACCEPT; done
+  for p in 80 $port; do iptables -C INPUT -p tcp --dport $p -m conntrack --ctstate NEW -j ACCEPT 2>/dev/null || iptables -I INPUT 1 -p tcp --dport $p -m conntrack --ctstate NEW -j ACCEPT; done
   netfilter-persistent save >/dev/null
-elif command -v ufw >/dev/null && ufw status | grep -q "Status: active"; then ufw allow 80,443/tcp >/dev/null; fi
+elif command -v ufw >/dev/null && ufw status | grep -q "Status: active"; then ufw allow 80,$port/tcp >/dev/null; fi
 caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile >/dev/null 2>&1 || { echo "Caddy doesn't accept its settings:"; caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile || true; exit 1; }
 # Right after it was installed, Caddy can still be starting and turn the first request away.
 for n in 1 2 3 4 5; do
@@ -105,4 +109,4 @@ echo "4/4  Is it there?"
 for _ in $(seq 20); do curl -fsS http://127.0.0.1:8787/v1/health >/dev/null 2>&1 && break; sleep .5; done
 curl -fsS http://127.0.0.1:8787/v1/health >/dev/null || { echo "The service didn't start. See: journalctl -u guardian"; exit 1; }
 for _ in $(seq 20); do curl -fsS "https://$name/v1/health" >/dev/null 2>&1 && { echo "Ready: https://$name"; exit 0; }; sleep 3; done
-echo "The service runs, but https://$name doesn't answer yet. Check that the name points here and that ports 80 and 443 are open in Oracle's security list."; exit 1
+echo "The service runs, but https://$name doesn't answer yet. Check that the name points here and that ports 80 and $port are open in Oracle's security list."; exit 1

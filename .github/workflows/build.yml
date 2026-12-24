@@ -30,17 +30,17 @@ jobs:
           openssl genrsa 2048 > /tmp/k.pem 2>/dev/null
           python3 -c 'import json; json.dump({"type":"service_account","project_id":"test","client_email":"a@b","private_key":open("/tmp/k.pem").read()}, open("/tmp/key.json","w"))'
           # A made-up name can't get a real certificate, so the last question, asked over https, is asked here without checking it.
-          sudo bash server/install.sh guardian.localhost /tmp/key.json || echo "as expected, no real certificate"
+          sudo bash server/install.sh guardian.localhost:8443 /tmp/key.json || echo "as expected, no real certificate"
           systemctl is-active guardian caddy || { sudo journalctl -u caddy --no-pager | tail -30; exit 1; }
-          test "$(curl -ksS https://guardian.localhost/v1/health)" = ok
-          test "$(curl -ksS -o /dev/null -w '%{http_code}' https://guardian.localhost/other)" = 404
+          test "$(curl -ksS https://guardian.localhost:8443/v1/health)" = ok
+          test "$(curl -ksS -o /dev/null -w '%{http_code}' https://guardian.localhost:8443/other)" = 404
           sudo journalctl -u guardian --no-pager | tail -3 | tee /dev/stderr | grep -q "firebase on"
           systemd-analyze security guardian --no-pager | tail -1
           b=$(printf a%.0s $(seq 32)); t=$(printf 1%.0s $(seq 64)); n=$(printf x%.0s $(seq 40))
-          test "$(curl -ksS -o /dev/null -w '%{http_code}' -X PUT -H "Authorization: Bearer $t" -d '' https://guardian.localhost/v1/box/$b)" = 201
-          curl -ksSf -H "Authorization: Bearer $t" -d "$n" https://guardian.localhost/v1/box/$b/p
+          test "$(curl -ksS -o /dev/null -w '%{http_code}' -X PUT -H "Authorization: Bearer $t" -d '' https://guardian.localhost:8443/v1/box/$b)" = 201
+          curl -ksSf -H "Authorization: Bearer $t" -d "$n" https://guardian.localhost:8443/v1/box/$b/p
           sudo systemctl restart guardian; sleep 2
-          curl -ksS -H "Authorization: Bearer $t" "https://guardian.localhost/v1/box/$b/p?after=0" | grep -q "$n"
+          curl -ksS -H "Authorization: Bearer $t" "https://guardian.localhost:8443/v1/box/$b/p?after=0" | grep -q "$n"
           sudo bash server/install.sh --remove
           ! systemctl is-active guardian
 
