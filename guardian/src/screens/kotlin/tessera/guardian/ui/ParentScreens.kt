@@ -160,7 +160,7 @@ private fun signs(on: Set<Sign>) = if (Sign.UNKNOWN in on) "Anyone not in your c
 }
 @Composable fun SentLog() {
     val l = look; val (s, nav) = LocalG.current.let { it.s to it.nav }
-    Scroller { wide { TopBar({ nav.pop() }) }; put { Head("What was sent", l.t.h1, Modifier.padding(bottom = 8.dp)); Lead("Everything that left this phone, word for word."); if (s.sent.isEmpty()) Card { Txt("Nothing yet.", l.t.body, color = l.c.muted) } }
+    Scroller { wide { TopBar({ nav.pop() }) }; put { Head("What was sent", l.t.h1, Modifier.padding(bottom = 8.dp)); Lead("Everything that left this phone."); if (s.sent.isEmpty()) Card { Txt("Nothing yet.", l.t.body, color = l.c.muted) } }
         val days = s.sent.groupBy { Words.day(it.note.at, s.now) }; for ((d, list) in days) { put { Section(d) }; many(list, { it.note.id + it.to }) { x, a, b -> Item(a, b) { Mark(44.dp, tint(x.note.say), icon(x.note.say)); Lines(GWords.title(x.note, "You").let { t -> when (x.note.say) { Say.STATUS -> "${x.note["battery"]?.let { "Battery $it%" } ?: "Battery unknown"}${x.note["used"]?.toLongOrNull()?.let { ", last used ${GWords.at(it, s.now)}" } ?: ""}"; Say.CALL_ME -> "You asked for a call"; Say.LOW -> "Your battery was at ${x.note["battery"]}%"; Say.UNUSED -> "You hadn’t used your phone for ${GWords.hours(x.note["hours"]?.toIntOrNull() ?: 0)}"; Say.APP -> if (x.note["why"] == "screen") "${x.note["app"]} can read your screen" else "You installed ${x.note["app"]}"; else -> t } },
             "To ${x.to}, ${Words.time(x.note.at)}, ${when (x.state) { Sent.State.WAITING -> "waiting for internet"; Sent.State.SENT -> "sent"; Sent.State.SEEN -> "seen" }}") } } } }
 }
