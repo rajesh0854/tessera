@@ -27,7 +27,7 @@ import tessera.ui.Words
 
 /** Android runs a round about every 15 minutes, and one more as soon as there is internet when something waits. */
 class Rounds : JobService() {
-    override fun onStartJob(p: JobParameters): Boolean { if (p.jobId == EVERY) guard.round { jobFinished(p, false) } else guard.post { ok -> jobFinished(p, !ok) }; return true }
+    override fun onStartJob(p: JobParameters): Boolean { if (p.jobId == EVERY) guard.round { jobFinished(p, false) } else guard.post { ok -> jobFinished(p, !ok && guard.address.isNotEmpty()) }; return true }
     override fun onStopJob(p: JobParameters) = p.jobId == SOON
 
     companion object {

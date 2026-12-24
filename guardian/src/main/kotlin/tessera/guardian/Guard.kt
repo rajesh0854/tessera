@@ -63,8 +63,8 @@ class Guard(val app: GuardianApplication) : GHost {
     var window: MainActivity? = null; @Volatile var visible = false; private var found: Kin? = null; @Volatile private var pressedAt = 0L
 
     init {
-        state.testBuild = BuildConfig.FOR_TESTS; state.version = BuildConfig.VERSION_NAME; state.now = System.currentTimeMillis(); show()
-        val b = book; nav = GNav(when { b.kin.isNotEmpty() || (b.setup.role == Role.PARENT && b.sent.isNotEmpty()) -> GPage.ParentHome; b.setup.role == Role.FAMILY && b.setup.name.isNotEmpty() -> GPage.FamilyHome; else -> GPage.Start })
+        state.testBuild = BuildConfig.FOR_TESTS; state.version = BuildConfig.VERSION_NAME; state.now = System.currentTimeMillis()
+        val b = book; nav = GNav(when { b.kin.isNotEmpty() || (b.setup.role == Role.PARENT && b.sent.isNotEmpty()) -> GPage.ParentHome; b.setup.role == Role.FAMILY && b.setup.name.isNotEmpty() -> GPage.FamilyHome; else -> GPage.Start }); show()
     }
     val address get() = book.setup.server.takeIf { BuildConfig.FOR_TESTS && (it.startsWith("https://") || it.startsWith("http://127.0.0.1")) } ?: BuildConfig.SERVER
     private val postman get() = Postman(Wire(address), { book }, { change(it) })
@@ -75,7 +75,8 @@ class Guard(val app: GuardianApplication) : GHost {
         if (Looper.myLooper() == Looper.getMainLooper()) disk.execute(::write) else write(); show()
     }
     private fun write() = synchronized(writing) { val b = book.write().toByteArray(); try { val o = file.startWrite(); try { o.write(b); file.finishWrite(o) } catch (e: IOException) { file.failWrite(o); throw e } } catch (e: IOException) { Log.e(TAG, "Could not save", e) } }
-    private fun show() = main.post { val b = book; val s = state; s.setup = b.setup.copy(homeOn = facts.isHome()); s.sharing = b.sharing; s.kin = b.kin; s.sent = b.sent; s.pausedUntil = b.pausedUntil; s.wards = b.wards; s.hasService = address.isNotEmpty(); if (s.unlock != Unlock.PENDING || b.unlocked) s.unlock = if (b.unlocked) Unlock.UNLOCKED else Unlock.LOCKED }.let { }
+    private fun show() { if (Looper.myLooper() == Looper.getMainLooper()) showNow() else main.post(::showNow) }
+    private fun showNow() { val b = book; val s = state; s.setup = b.setup.copy(homeOn = facts.isHome()); s.sharing = b.sharing; s.kin = b.kin; s.sent = b.sent; s.pausedUntil = b.pausedUntil; s.wards = b.wards; s.hasService = address.isNotEmpty(); if (s.unlock != Unlock.PENDING || b.unlocked) s.unlock = if (b.unlocked) Unlock.UNLOCKED else Unlock.LOCKED }
     fun onMain(f: () -> Unit) { main.post(f) }
 
     fun start() {
@@ -87,7 +88,7 @@ class Guard(val app: GuardianApplication) : GHost {
 
     /** Looks at this phone, on the parent's side only, and writes down what the family should know. Call it away from the main thread. */
     private fun look() {
-        val b = book; if (b.kin.isEmpty()) return; val seen = facts.seen(b.memory.lastUsed); change { it.checked(seen) }
+        val b = book; if (b.kin.isEmpty()) { if (b.wards.isNotEmpty()) Rounds.alarm(app, null); return }; val seen = facts.seen(b.memory.lastUsed); change { it.checked(seen) }
         Log.i(TAG, "looked battery=${seen.battery} charging=${seen.charging} apps=${seen.apps?.size} idle=${seen.lastUsed?.let { (seen.at - it) / 60_000 }} waiting=${book.out.size}")
         Rounds.alarm(app, Watch.nextLook(seen.lastUsed, book.sharing, book.memory)); notices.on(book)
     }
