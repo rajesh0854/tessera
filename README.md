@@ -46,7 +46,7 @@ To run your own: `sudo bash server/install.sh guardian.example.com firebase-key.
 
 ## Known limits
 
-- Nobody can tell for certain that a call is a scam. Guardian says what is known about the number: another country, hidden, or not confirmed by the network. It can't see calls inside WhatsApp or other apps.
+- Nobody can tell for certain that a call is a scam. Guardian says what is known about the number: another country, hidden, or not confirmed by the network. It can't see calls inside WhatsApp or other apps. Android 10 doesn't say whether a caller is in the contacts, so there only calls from abroad, hidden numbers and numbers the network rejects count.
 - Android 10 has no bin for photos, so there Tessera asks once more and then deletes for good.
 
 - Apps in a work profile or private space can't be seen from outside it.
