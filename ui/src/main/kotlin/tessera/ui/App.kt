@@ -111,12 +111,14 @@ sealed interface Sheet {
 }
 
 class Here(val s: Session, val nav: Nav)
+/** Told whenever a screen changes what lies under the clock: true for dark, false for light, null for the theme's own. */
+val LocalUnderClock = staticCompositionLocalOf<(Boolean?) -> Unit> { { } }
 val LocalHere = staticCompositionLocalOf<Here> { error("Not inside the app") }
 /** Space at each side. It grows on a wide screen, so lines never get too long to read. */
 val LocalSide = staticCompositionLocalOf { 20.dp }
 
 @Composable fun TesseraApp(s: Session, nav: Nav, look: Look, bars: Bars, icons: Icons, thumbs: Thumbs = Thumbs { null }) {
-    CompositionLocalProvider(LocalLook provides look, LocalBars provides bars, LocalIcons provides icons, LocalThumbs provides thumbs, LocalHere provides Here(s, nav)) {
+    CompositionLocalProvider(LocalLook provides look, LocalBars provides bars, LocalIcons provides icons, LocalThumbs provides thumbs, LocalHere provides Here(s, nav), LocalUnderClock provides { nav.darkTop = it }) {
         BoxWithConstraints(Modifier.fillMaxSize().background(look.c.bg)) {
             val side = ((maxWidth - 600.dp) / 2).coerceAtLeast(20.dp); val saved = rememberSaveableStateHolder()
             CompositionLocalProvider(LocalSide provides side) {
@@ -158,21 +160,21 @@ class Body(private val list: LazyListScope, val side: Dp) {
 }
 
 @Composable fun Scroller(sky: Sky = Sky.PLAIN, tint: Color? = null, tab: Tab? = null, darkTop: Boolean? = null, content: Body.() -> Unit) {
-    val l = look; val here = LocalHere.current; val side = LocalSide.current; val state = rememberLazyListState(); val bars = LocalBars.current
+    val l = look; val under = LocalUnderClock.current; val side = LocalSide.current; val state = rememberLazyListState(); val bars = LocalBars.current
     val moved by remember { derivedStateOf { state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > 24 } }
     val offHero by remember { derivedStateOf { state.firstVisibleItemIndex > 0 } }
-    SideEffect { here.nav.darkTop = if (darkTop != null && offHero) null else darkTop }
+    SideEffect { under(if (darkTop != null && offHero) null else darkTop) }
     Box(Modifier.fillMaxSize().sky(l, sky, tint)) {
         LazyColumn(Modifier.fillMaxSize(), state, PaddingValues(bottom = bars.bottom + if (tab != null) 118.dp else 32.dp)) { Body(this, side).content() }
         // Words that scroll under the clock fade into the sky behind them.
         if (moved && (darkTop == null || offHero)) { val top = skyTop(l, sky, tint); Box(Modifier.fillMaxWidth().height(bars.top + 12.dp).background(Brush.verticalGradient(0f to top.copy(alpha = .97f), .7f to top.copy(alpha = .9f), 1f to top.copy(alpha = 0f)))) }
-        if (tab != null) NavBar(tab, Modifier.align(Alignment.BottomCenter)) { here.nav.tab(it) }
+        if (tab != null) { val here = LocalHere.current; NavBar(tab, Modifier.align(Alignment.BottomCenter)) { here.nav.tab(it) } }
     }
 }
 
 /** A screen that fits without scrolling when it can: one thing above, its buttons at the bottom. */
 @Composable fun Stage(sky: Sky = Sky.PLAIN, fill: Color? = null, tint: Color? = null, darkTop: Boolean? = null, top: @Composable ColumnScope.() -> Unit, bottom: @Composable ColumnScope.() -> Unit) {
-    val here = LocalHere.current; val bars = LocalBars.current; SideEffect { here.nav.darkTop = darkTop }
+    val under = LocalUnderClock.current; val bars = LocalBars.current; SideEffect { under(darkTop) }
     BoxWithConstraints(Modifier.fillMaxSize().then(if (fill != null) Modifier.background(fill) else Modifier.sky(look, sky, tint))) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight), Arrangement.SpaceBetween) {
             Column(Modifier.fillMaxWidth(), content = top)
