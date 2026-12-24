@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21, cache: gradle }
-      - run: ./gradlew -p core test
+      - run: bash .github/gradle.sh -p core test
       - name: The alert service between two phones
         run: python3 server/test_server.py
 
@@ -27,8 +27,8 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21, cache: gradle }
-      - run: ./gradlew :app:assembleRelease :probe:assembleDebug :fixture:assembleDebug :app:lintRelease :probe:lintDebug
-      - run: ./gradlew :guardian:assembleRelease :guardian:assembleOne :guardian:assembleTwo :bait:assembleDebug :guardian:lintRelease
+      - run: bash .github/gradle.sh :app:assembleRelease :probe:assembleDebug :fixture:assembleDebug :app:lintRelease :probe:lintDebug
+      - run: bash .github/gradle.sh :guardian:assembleRelease :guardian:assembleOne :guardian:assembleTwo :bait:assembleDebug :guardian:lintRelease
       - name: The app must not have internet permission
         run: |
           aapt=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
