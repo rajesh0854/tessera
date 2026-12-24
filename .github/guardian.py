@@ -37,12 +37,26 @@ def told(what, pkg=F, secs=30):
         if any(what in x for x in n): return n
         round(pkg)
     raise AssertionError(f"“{what}” never came: {notes(pkg)}")
-def type_in(field, text): tap(field); sh(f"input text '{text.replace(' ', '%s')}'"); time.sleep(1)
+def keys_shown(): return re.search(r"mInputShown=true|mIsInputViewShown=true", sh("dumpsys input_method")) is not None
+def hide_keys():
+    if keys_shown(): back()
+def type_in(field, text, hide=True):
+    tap(field); sh(f"input text '{text.replace(' ', '%s')}'"); time.sleep(1)
+    if hide: hide_keys()
+def allow_for(title):
+    """Presses the Allow that belongs to a title: the nearest one below it."""
+    n = scroll_to(title); assert n, words()[:500]
+    if n[2][3] > 1700: swipe(); n = find(title)
+    l, t, r, b = min((x[2] for x in nodes() if x[0] == "Allow" and x[2][1] > n[2][1]), key=lambda x: x[1]); sh(f"input tap {(l + r) // 2} {(t + b) // 2}"); time.sleep(2)
+def must(name, body):
+    """What everything after it rests on. Without it the other steps would only fail one by one."""
+    n = len(bad); step(name, body)
+    if len(bad) > n: service(False); print("Stopped here, because the two copies aren't a pair."); sys.exit(1)
 def device(pkg): return re.sub(r"\s+", " ", sh(f"dumpsys package {pkg}"))
 
 # ---- The build for everyone, before there is a service ----
 def without_service():
-    show("tessera.guardian"); need("Look out for each other", 25); shot("start"); tap("I look out for someone"); type_in("Your name", "Ravi"); shot("name"); tap("Continue"); need("Who do you look out for?"); need("The alert service isn’t running yet"); shot("empty")
+    show("tessera.guardian"); need("Look out for each other", 25); shot("start"); tap("I look out for someone"); type_in("Your name", "Ravi", hide=False); shot("name"); tap("Continue"); need("Who do you look out for?"); need("The alert service isn’t running yet"); shot("empty")
     tap("See an example"); need("Amma wants you to call"); shot("example"); back(); tap("Add a parent"); need("Pay once, keep it"); shot("unlock"); tap("Test build: unlock"); need("Who do you look out for?"); sh("pm uninstall tessera.guardian")
 
 # ---- Two phones become a pair ----
@@ -51,15 +65,15 @@ def invite():
     show(F); tap("I look out for someone", 25); type_in("Your name", "Ravi"); type_in("Your phone number", "9876543210"); tap("Continue"); tap("Add a parent"); tap("Test build: unlock"); tap("Amma", exact=True); type_in("Their phone number", "9123456789"); shot("new-parent"); tap("Make a code"); need("Give Amma this code"); shot("code")
     code = next(d.replace(" ", "") for t, d, _, _ in nodes() if re.fullmatch(r"([0-9A-Z] ){15}[0-9A-Z]", d)); assert len(code) == 16
 def wrong_code():
-    show(P); need("Look out for each other", 25); tap("My family looks out for me"); type_in("Code", "KQ7F9M2XTR4BWJ8P"); tap("Continue"); need("No invitation has this code"); shot("wrong-code"); back(); tap("My family looks out for me")
+    show(P); need("Look out for each other", 25); tap("My family looks out for me"); type_in("Code", "KQ7F9M2XTR4BWJ8P"); tap("Continue"); need("No invitation has this code"); shot("wrong-code"); tap("Clear", exact=True); assert not find("KQ7F9M2X")
 def join():
     type_in("Code", code); shot("join"); tap("Continue"); need("Ravi wants to look out for you", 15); shot("agree"); type_in("Your name", "Amma"); tap("I agree, start", scroll=True); need("Let your phone help"); shot("allow")
 def allow():
-    if API >= 33: top(); tap("Allow", exact=True); time.sleep(1); tap("Allow", exact=True); time.sleep(1); shot("allow-notices")
-    n = scroll_to("Check unknown calls"); assert n; l = [x for x in nodes() if x[0] == "Allow" and x[2][1] > n[2][1]]; b = l[0][2]; sh(f"input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}"); time.sleep(2.5); shot("allow-calls")
+    if API >= 33: allow_for("Show notices"); tap("Allow", exact=True); time.sleep(1)
+    allow_for("Check unknown calls"); shot("allow-calls")
     if find("Tessera Guardian", True): tap("Tessera Guardian", exact=True)
     tap(next(x for x in ["Set as default", "SET AS DEFAULT", "Yes", "Allow"] if find(x, True)), exact=True); time.sleep(1.5); assert P in sh("cmd role get-role-holders android.app.role.CALL_SCREENING") if API >= 30 else True
-    sh(f"appops set {P} GET_USAGE_STATS allow; appops set {P} SYSTEM_ALERT_WINDOW allow; dumpsys deviceidle whitelist +{P}"); home(); show(P); need("Your phone is ready"); shot("ready"); tap("Done", scroll=True); need("Call me"); shot("parent")
+    sh(f"appops set {P} GET_USAGE_STATS allow; appops set {P} SYSTEM_ALERT_WINDOW allow; dumpsys deviceidle whitelist +{P}"); home(); show(P); top(); need("Your phone is ready"); shot("ready"); tap("Done", scroll=True); need("Call me"); shot("parent")
 def both_see_it():
     show(F); need("Heard from", 20); need("Battery")
     if API >= 33: need("Alerts are off"); shot("family-alerts-off"); tap("Turn on alerts"); tap("Allow", exact=True); time.sleep(1); assert not find("Alerts are off"), words()[:400]
@@ -142,10 +156,10 @@ for _ in range(6):
     tap("Wait", exact=True); time.sleep(12)
 sh("logcat -c")
 step("Without a service the app says so, and the example works", without_service)
-step("The family makes a code", invite)
+must("The family makes a code", invite)
 step("A wrong code is refused", wrong_code)
-step("The parent sees what is shared, and agrees", join)
-step("Android allows what is needed", allow)
+must("The parent sees what is shared, and agrees", join)
+must("Android allows what is needed", allow)
 step("Both phones show that they are connected", both_see_it)
 step("Call me reaches the family, and the parent sees that it was seen", call_me)
 step("A low battery is told once", low_battery)
