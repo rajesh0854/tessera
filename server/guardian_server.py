@@ -40,7 +40,8 @@ class Boxes:
         t = now()
         with self.lock:
             seq = self.db.execute("INSERT INTO note (box, lane, at, body) VALUES (?,?,?,?)", (box, lane, t, body)).lastrowid
-            self.run(f"UPDATE box SET used=?, last_{lane}=? WHERE id=?", t, t, box)
+            # Always a little later than the last one, also when two notes fall into the same moment or the clock is set back.
+            self.run(f"UPDATE box SET used=?, last_{lane}=max(?, last_{lane}+1) WHERE id=?", t, t, box)
             self.run("DELETE FROM note WHERE box=? AND lane=? AND seq <= (SELECT seq FROM note WHERE box=? AND lane=? ORDER BY seq DESC LIMIT 1 OFFSET ?)", box, lane, box, lane, KEEP_NOTES)
         return seq
 
