@@ -58,7 +58,7 @@ hands_step = step
 def step(name, body):
     """The same, and after a failure what the two apps wrote down."""
     n = len(bad); hands_step(name, body)
-    if len(bad) > n: print("\n".join("        " + l[:240] for l in adb("logcat", "-d", "-s", "guardian:V", "AndroidRuntime:E").splitlines()[-14:]), flush=True)
+    if len(bad) > n: print("\n".join("        " + l[:240] for l in [x for x in adb("logcat", "-d", "-s", "guardian:V", "AndroidRuntime:E").splitlines() if "guardian" in x][-14:]), flush=True)
 
 # ---- The build for everyone, before there is a service ----
 def without_service():
@@ -105,13 +105,13 @@ def screen_reader():
 def idle(): round(P); time.sleep(2); return int(re.findall(r"idle=(\d+)", log("looked")[-1])[0])
 def last_used():
     """A dark phone counts as unused, and a missed call doesn't change that."""
-    show(P); assert idle() == 0; home(); sh("input keyevent 223"); time.sleep(75); a = idle(); assert a >= 1, a; adb("emu", "gsm", "call", "+15550100200"); time.sleep(6); adb("emu", "gsm", "cancel", "+15550100200"); time.sleep(8); sh("input keyevent 223"); time.sleep(3); b = idle(); sh("input keyevent 224; wm dismiss-keyguard"); show(P); time.sleep(1); assert b >= a, f"A missed call counted as use: {a} then {b} min"; assert idle() == 0
+    show(P); assert idle() == 0; home(); sh("input keyevent 223"); time.sleep(75); a = idle(); assert a >= 1, a; adb("emu", "gsm", "call", "+15550100200"); time.sleep(6); adb("emu", "gsm", "cancel", "+15550100200"); time.sleep(8); sh("input keyevent 223"); time.sleep(3); b = idle(); events = re.findall(r'time="[^ ]* ([^"]*)" type=(\w+) package=(\S+)', sh("dumpsys usagestats")); assert b >= a, f"A missed call counted as use: {a} then {b} min {sorted(set(e for e in events if 'STANDBY' not in e[1] and 'NOTIF' not in e[1]))[-45:]}"; sh("input keyevent 224; wm dismiss-keyguard"); time.sleep(4); show(P); time.sleep(1); assert idle() == 0
 def quiet_phone():
     """The whole way of the inactivity alert. Nobody can wait 12 hours here, so the limit in the app's own file is set to none."""
     adb("root"); time.sleep(3); adb("wait-for-device"); adb("reverse", "tcp:8787", "tcp:8787"); f = f"/data/data/{P}/files/book"; sh("input keyevent 223"); time.sleep(70); sh(f"am force-stop {P}"); assert "sharing" in sh(f"cat {f}"); adb("pull", f, "/tmp/book"); t = open("/tmp/book", encoding="utf-8").read(); assert "\nsharing\ttrue\t15\ttrue\t12\t" in t, t[:300]; open("/tmp/book", "w", encoding="utf-8").write(t.replace("\nsharing\ttrue\t15\ttrue\t12\t", "\nsharing\ttrue\t15\ttrue\t0\t")); adb("push", "/tmp/book", "/data/local/tmp/book")
     # Written into the same file, so that it still belongs to the app.
     sh(f"cat /data/local/tmp/book > {f}; rm /data/local/tmp/book"); assert "\ttrue\t0\t" in sh(f"cat {f}")
-    sh("input keyevent 224; wm dismiss-keyguard"); show(P); sh("input keyevent 223"); time.sleep(3); round(P); sh("input keyevent 224; wm dismiss-keyguard"); told("Amma’s phone hasn’t been used"); show(P); tap("Change the details", scroll=True); tap("12 h", exact=True); shot("details")
+    sh("input keyevent 224; wm dismiss-keyguard"); show(P); sh("input keyevent 223"); time.sleep(3); round(P); sh("input keyevent 224; wm dismiss-keyguard"); show(P); tap("Change the details", scroll=True); tap("12 h", exact=True); shot("details"); told("Amma’s phone hasn’t been used"); round(P); round(F)
 
 # ---- The parent decides ----
 def pause():

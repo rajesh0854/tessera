@@ -58,6 +58,8 @@ sealed interface Invite { object None : Invite; object Looking : Invite; object 
     var testBuild = false
     /** False until the alert service has an address. Then the app says so, and nothing pretends to be sent. */
     var hasService by mutableStateOf(true)
+    /** Whether anybody can see this app right now. */
+    var onScreen by mutableStateOf(true)
     var online by mutableStateOf(true)
     var busy by mutableStateOf(false)
     var message by mutableStateOf<String?>(null)

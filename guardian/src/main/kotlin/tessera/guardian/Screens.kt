@@ -78,9 +78,9 @@ class MainActivity : ComponentActivity() {
             Box(Modifier.background(look.c.bg).imePadding()) { GuardianApp(s, g.nav, look, bars(), icons) { under = it } }
         }
     }
-    override fun onStart() { super.onStart(); guard.window = this; guard.visible = true; on = true }
+    override fun onStart() { super.onStart(); guard.window = this; guard.visible = true; guard.state.onScreen = true; on = true }
     override fun onResume() { super.onResume(); guard.refresh(); guard.loadApps() }
-    override fun onStop() { super.onStop(); guard.visible = false; on = false }
+    override fun onStop() { super.onStop(); guard.visible = false; guard.state.onScreen = false; on = false }
     override fun onDestroy() { if (guard.window === this) guard.window = null; super.onDestroy() }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); follow(intent) }
 

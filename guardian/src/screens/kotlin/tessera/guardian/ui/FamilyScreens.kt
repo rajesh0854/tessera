@@ -110,7 +110,8 @@ private fun state(p: Parent, s: GState) = when { p.left -> "Stopped sharing"; !p
 
 @Composable fun OneWard(box: String) {
     val l = look; val (s, nav) = LocalG.current.let { it.s to it.nav }; val w = s.wards.firstOrNull { it.link.box == box } ?: return; val p = w.p; var sure by rememberSaveable { mutableStateOf(false) }; val new = rememberSaveable(box) { p.alerts.filter { it.id !in p.seen }.map { it.id }.joinToString(",") }.split(',').toSet()
-    LaunchedEffect(p.alerts.size) { s.host.seen(w) }
+    // Left open behind another app, this page has shown nothing to anybody.
+    LaunchedEffect(p.alerts, s.onScreen) { if (s.onScreen) s.host.seen(w) }
     Scroller { wide { TopBar({ nav.pop() }) }; put { Head(p.name, l.t.display); Txt(state(p, s), l.t.body, Modifier.padding(top = 4.dp, bottom = 18.dp), l.c.muted)
         if (!p.joined && !p.left) Action("Show the code", { nav.go(GPage.Code(box)) }, Modifier.fillMaxWidth(), Tone.PRIMARY, big = true, icon = Icon.KEY) else { if (p.phone.isNotEmpty()) Action("Call ${p.name}", { s.host.dial(p.phone) }, Modifier.fillMaxWidth(), Tone.PRIMARY, big = true, icon = Icon.CALL); if (p.joined && !p.isPaused(s.now)) { Spacer(Modifier.height(12.dp)); Card { Glance(p, s.now) } } }
         Section("Alerts"); if (p.alerts.isEmpty()) Card { Txt("None yet.", l.t.body, color = l.c.muted) } }

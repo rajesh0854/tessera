@@ -78,6 +78,6 @@ def step(name, body):
     t = time.time()
     try: body(); good += 1; print(f"ok      {name} ({time.time() - t:.0f} s)", flush=True)
     except Exception as e:
-        bad.append(name); print(f"FAILED  {name}: {type(e).__name__}: {str(e)[:900]}", flush=True)
+        bad.append(name); print(f"FAILED  {name}: {type(e).__name__}: {str(e)[:4000]}", flush=True)
         try: shot("failed-" + re.sub(r"\W+", "-", name.lower())[:40])
         except Exception: pass
