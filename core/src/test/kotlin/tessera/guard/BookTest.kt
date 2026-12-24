@@ -23,7 +23,7 @@ class UsedTest {
 }
 
 class BookTest {
-    private val link = Link.find("KQ7F-9M2X-TR4B-WJ8P")!!; private val kin = Kin(link, "Rajesh", "+91 98765"); private val parent = Book().join(kin, "Amma", T0)
+    private val link = Link.find("KQ7F-9M2X-TR4B-WJ8P")!!; private val kin = Kin(link, "Ravi", "+91 98765"); private val parent = Book().join(kin, "Amma", T0)
     private fun seen(at: Long, battery: Int = 80, used: Long = at) = Seen(at, battery, false, used, emptyMap())
 
     @Test fun `everything comes back from the disk as it was`() {
@@ -53,13 +53,13 @@ class TwoPhonesTest {
     }
 
     @Test fun `from the code to a seen call for help`() = withServer { url, _, dir, _ ->
-        val f = Phone(url, Book(setup = Setup(Role.FAMILY, name = "Rajesh", phone = "+91 98765"))); val a = Phone(url); val now = System.currentTimeMillis()
+        val f = Phone(url, Book(setup = Setup(Role.FAMILY, name = "Ravi", phone = "+91 98765"))); val a = Phone(url); val now = System.currentTimeMillis()
         f.book = f.book.invite("Amma", "+91 1", now); val code = f.book.wards[0].link.shown; assertEquals(Postman.Found.No, a.post.lookUp(Link.find(code)!!), "Not sent yet"); f.go()
-        val k = (a.post.lookUp(Link.find(code)!!) as Postman.Found.Yes).kin; assertEquals("Rajesh", k.name); a.book = a.book.join(k, "Amma", now); a.go(); assertEquals(Postman.Found.Used, a.post.lookUp(Link.find(code)!!), "A code works once")
+        val k = (a.post.lookUp(Link.find(code)!!) as Postman.Found.Yes).kin; assertEquals("Ravi", k.name); a.book = a.book.join(k, "Amma", now); a.go(); assertEquals(Postman.Found.Used, a.post.lookUp(Link.find(code)!!), "A code works once")
         assertEquals(listOf(Say.JOINED), f.go().map { it.say }); assertTrue(f.book.wards[0].p.joined)
         a.book = a.book.tell(listOf(Note(Say.CALL_ME, now + 5))); a.go(); assertEquals(Sent.State.SENT, a.book.sent[0].state); assertEquals(listOf(Say.CALL_ME), f.go().map { it.say }); assertEquals(emptyList(), f.go(), "Nothing comes twice")
         f.book = f.book.looked(f.book.wards[0].link.box, now + 9); f.go(); a.go(); assertEquals(Sent.State.SEEN, a.book.sent[0].state)
-        val disk = dir.listFiles()!!.filter { it.name.startsWith("guardian.db") }.joinToString("") { String(it.readBytes(), Charsets.ISO_8859_1) }; for (secret in listOf("Rajesh", "Amma", "98765", "CALL_ME", f.book.wards[0].link.code, f.book.wards[0].link.token)) assertFalse(secret in disk, "$secret is readable on the server")
+        val disk = dir.listFiles()!!.filter { it.name.startsWith("guardian.db") }.joinToString("") { String(it.readBytes(), Charsets.ISO_8859_1) }; for (secret in listOf("Ravi", "Amma", "98765", "CALL_ME", f.book.wards[0].link.code, f.book.wards[0].link.token)) assertFalse(secret in disk, "$secret is readable on the server")
         // The parent stops, and the family hears it once.
         a.book = a.book.leave(a.book.kin[0], now + 20); a.go(); assertEquals(listOf(Say.LEFT), f.go().map { it.say }); assertTrue(f.book.wards[0].p.left); assertTrue(a.book.kin.isEmpty())
     }

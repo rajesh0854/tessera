@@ -42,19 +42,19 @@ def device(pkg): return re.sub(r"\s+", " ", sh(f"dumpsys package {pkg}"))
 
 # ---- The build for everyone, before there is a service ----
 def without_service():
-    show("tessera.guardian"); need("Look out for each other", 25); shot("start"); tap("I look out for someone"); type_in("Your name", "Rajesh"); shot("name"); tap("Continue"); need("Who do you look out for?"); need("The alert service isn’t running yet"); shot("empty")
+    show("tessera.guardian"); need("Look out for each other", 25); shot("start"); tap("I look out for someone"); type_in("Your name", "Ravi"); shot("name"); tap("Continue"); need("Who do you look out for?"); need("The alert service isn’t running yet"); shot("empty")
     tap("See an example"); need("Amma wants you to call"); shot("example"); back(); tap("Add a parent"); need("Pay once, keep it"); shot("unlock"); tap("Test build: unlock"); need("Who do you look out for?"); sh("pm uninstall tessera.guardian")
 
 # ---- Two phones become a pair ----
 def invite():
     global code
     if API >= 33: sh(f"pm grant {F} android.permission.POST_NOTIFICATIONS")
-    show(F); tap("I look out for someone", 25); type_in("Your name", "Rajesh"); type_in("Your phone number", "9876543210"); tap("Continue"); tap("Add a parent"); tap("Test build: unlock"); tap("Amma", exact=True); type_in("Their phone number", "9123456789"); shot("new-parent"); tap("Make a code"); need("Give Amma this code"); shot("code")
+    show(F); tap("I look out for someone", 25); type_in("Your name", "Ravi"); type_in("Your phone number", "9876543210"); tap("Continue"); tap("Add a parent"); tap("Test build: unlock"); tap("Amma", exact=True); type_in("Their phone number", "9123456789"); shot("new-parent"); tap("Make a code"); need("Give Amma this code"); shot("code")
     code = next(d.replace(" ", "") for t, d, _, _ in nodes() if re.fullmatch(r"([0-9A-Z] ){15}[0-9A-Z]", d)); assert len(code) == 16
 def wrong_code():
     show(P); need("Look out for each other", 25); tap("My family looks out for me"); type_in("Code", "KQ7F9M2XTR4BWJ8P"); tap("Continue"); need("No invitation has this code"); shot("wrong-code"); back(); tap("My family looks out for me")
 def join():
-    type_in("Code", code); shot("join"); tap("Continue"); need("Rajesh wants to look out for you", 15); shot("agree"); type_in("Your name", "Amma"); tap("I agree, start", scroll=True); need("Let your phone help"); shot("allow")
+    type_in("Code", code); shot("join"); tap("Continue"); need("Ravi wants to look out for you", 15); shot("agree"); type_in("Your name", "Amma"); tap("I agree, start", scroll=True); need("Let your phone help"); shot("allow")
 def allow():
     if API >= 33: top(); tap("Allow", exact=True); time.sleep(1); tap("Allow", exact=True); time.sleep(1); shot("allow-notices")
     n = scroll_to("Check unknown calls"); assert n; l = [x for x in nodes() if x[0] == "Allow" and x[2][1] > n[2][1]]; b = l[0][2]; sh(f"input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}"); time.sleep(2.5); shot("allow-calls")
@@ -62,17 +62,17 @@ def allow():
     tap(next(x for x in ["Set as default", "SET AS DEFAULT", "Yes", "Allow"] if find(x, True)), exact=True); time.sleep(1.5); assert P in sh("cmd role get-role-holders android.app.role.CALL_SCREENING") if API >= 30 else True
     sh(f"appops set {P} GET_USAGE_STATS allow; appops set {P} SYSTEM_ALERT_WINDOW allow; dumpsys deviceidle whitelist +{P}"); home(); show(P); need("Your phone is ready"); shot("ready"); tap("Done", scroll=True); need("Call me"); shot("parent")
 def both_see_it():
-    show(F); need("Heard from", 20); need("Battery"); shot("family-calm"); n = " ".join(notes(P)); assert "Rajesh looks out for you" in n, n; show(P); tap("What was sent", scroll=True); need("You joined", 10); shot("sent"); back()
+    show(F); need("Heard from", 20); need("Battery"); shot("family-calm"); n = " ".join(notes(P)); assert "Ravi looks out for you" in n, n; show(P); tap("What was sent", scroll=True); need("You joined", 10); shot("sent"); back()
 
 # ---- Alerts ----
 def call_me():
     home(); show(P); top(); tap("Call me. Tells", 10); need("Sent", 15); shot("asked"); home(); n = told("Amma wants you to call"); assert any(x.startswith("callme") for x in n), n; sh("cmd statusbar expand-notifications"); time.sleep(1.5); shot("notice"); sh("cmd statusbar collapse")
-    show(F); need("Amma wants you to call"); shot("family-hot"); tap("Heard from"); need("Pressed the button"); shot("one-parent"); time.sleep(3); show(P); need("Rajesh has seen it", 25); shot("seen")
+    show(F); need("Amma wants you to call"); shot("family-hot"); tap("Heard from"); need("Pressed the button"); shot("one-parent"); time.sleep(3); show(P); need("Ravi has seen it", 25); shot("seen")
 def low_battery():
     home(); sh("dumpsys battery unplug; dumpsys battery set level 12"); round(P); told("Amma’s battery is at 12%"); round(P); round(F); assert sum("SENT LOW" in l or "got LOW" in l for l in log("got LOW")) == 1, log("got LOW"); sh("dumpsys battery reset")
 def unknown_call(number, title, who):
     home(); before = len(log("call sign=")); adb("emu", "gsm", "call", number); time.sleep(5); l = log("call sign=")[before:]; shot("call-" + who); assert l, "Android didn't ask about the call"; seen = "Tessera Guardian warning" in sh("dumpsys window windows"); adb("emu", "gsm", "cancel", number); time.sleep(4); gone = "Tessera Guardian warning" not in sh("dumpsys window windows")
-    n = notes(P); assert any(title in x and "Rajesh has been told" in x for x in n), (n, l); assert seen, "No warning on the ringing screen"; assert gone, "The warning stayed after the call"
+    n = notes(P); assert any(title in x and "Ravi has been told" in x for x in n), (n, l); assert seen, "No warning on the ringing screen"; assert gone, "The warning stayed after the call"
 def foreign_call(): unknown_call("+923001234567", "Unknown call from Pakistan", "foreign"); n = told("Unknown call from Pakistan"); assert any("ends in 567" in x for x in n), n
 def known_caller():
     uri = "content://com.android.contacts"; sh(f"content insert --uri {uri}/raw_contacts --bind account_type:n: --bind account_name:n:"); i = re.findall(r"_id=(\d+)", sh(f"content query --uri {uri}/raw_contacts --projection _id"))[-1]
@@ -129,7 +129,7 @@ def leave():
     show(P); [back() for _ in range(3) if not find("Settings", True)]; tap("Stop", exact=True, scroll=True); need("Nobody is connected", 10); shot("left"); told("Amma stopped sharing"); show(F); need("Stopped sharing", 15); assert not any("looks out for you" in x for x in notes(P)), notes(P)
 def server_knows_nothing():
     b = b"".join(open(f"/tmp/guardian/{f}", "rb").read() for f in os.listdir("/tmp/guardian")); assert len(b) > 5000
-    for w in ["Amma", "Rajesh", "CALL_ME", "9876543210", "Quick Help", "Pakistan", code]: assert w.encode() not in b, f"{w} can be read on the server"
+    for w in ["Amma", "Ravi", "CALL_ME", "9876543210", "Quick Help", "Pakistan", code]: assert w.encode() not in b, f"{w} can be read on the server"
 def no_crash():
     c = adb("logcat", "-d", "-b", "crash"); assert "tessera.guardian" not in c, c[-1500:]; err = [l for l in log() if " E " in l]; assert not err, err[:6]
 
