@@ -28,6 +28,10 @@ put(scene(5, 1080, 2400), "Pictures/Screenshots", "Screenshot_old.png", 200 * DA
 clip = open(".github/clip.mp4", "rb").read(); pad = 120_000_000 - len(clip)
 with open(f"{OUT}/VID_big.mp4", "wb") as f: f.write(clip + pad.to_bytes(4, "big") + b"free"); f.truncate(120_000_000)
 push(f"{OUT}/VID_big.mp4", "DCIM/Camera", "VID_big.mp4", 1 * DAY)
-subprocess.run(["adb", "shell", "content call --uri content://media --method scan_volume --arg external_primary"], stdout=subprocess.DEVNULL); time.sleep(6)
+old = int(subprocess.run(["adb", "shell", "getprop ro.build.version.sdk"], capture_output=True, text=True).stdout) < 30
+# Android 10 is told about each file. Later versions look through the whole storage when asked.
+if old: subprocess.run(["adb", "shell", "find /sdcard/DCIM /sdcard/Pictures /sdcard/Android/media -type f | while read f; do am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d \"file://$(echo \"$f\" | sed 's/ /%20/g')\" < /dev/null; done"], stdout=subprocess.DEVNULL, timeout=120)
+else: subprocess.run(["adb", "shell", "content call --uri content://media --method scan_volume --arg external_primary"], stdout=subprocess.DEVNULL)
+time.sleep(6)
 size = lambda n: os.path.getsize(f"{OUT}/{n}")
 print("photos ready", sum(size(n) for n in ["IMG-WA0001.jpg", "IMG-WA0002.jpg", "IMG_soft.jpg", "Screenshot_old.png", "VID_big.mp4"]))

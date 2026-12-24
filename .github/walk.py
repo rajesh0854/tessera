@@ -163,10 +163,10 @@ def widget():
     fresh(); tap("Settings"); tap("How often Tessera checks", scroll=True); tap("Add a widget"); need("Put one on your home screen"); shot("widgets"); pin("Overview"); time.sleep(2); home(); time.sleep(2); background(); home(); time.sleep(1.5)
     # Android's own home screen puts a new widget on the second page, even when the first has room.
     for _ in range(3):
-        if "Tessera. " in words(): break
+        if re.search(r"Tessera\. (\d+ worth|Nothing needs)", words()): break
         sh("input swipe 900 1000 120 1000 200"); time.sleep(1.5)
-    assert "Tessera. " in words(), words()[:600] + " || " + "; ".join(l.strip() for l in sh("dumpsys appwidget").splitlines() if "tessera" in l)[:900]; shot("widget-home")
-    tap("Tessera. "); need("Checked", 15); need("Settings"); home()
+    assert re.search(r"Tessera\. (\d+ worth|Nothing needs)", words()), words()[:600] + " || " + "; ".join(l.strip() for l in sh("dumpsys appwidget").splitlines() if "tessera" in l)[:900]; shot("widget-home")
+    l, t, r, b = next(n[2] for n in nodes() if n[1].startswith("Tessera. ") and "today" not in n[1] and "free up" not in n[1]); sh(f"input tap {(l + r) // 2} {(t + b) // 2}"); need("Checked", 15); need("Settings"); home()
 def is_dark(name):
     """A pixel near the bottom edge of the screen, read without any picture library."""
     raw = subprocess.run(["adb", "exec-out", "screencap"], capture_output=True, timeout=60).stdout; w, h = struct.unpack("<II", raw[:8]); at = len(raw) - w * h * 4 + ((h - 300) * w + 6) * 4
